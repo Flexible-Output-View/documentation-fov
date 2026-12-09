@@ -29,6 +29,7 @@
       - [Running the Tests](./docs-web/running_tests.md)
       - [Continuous Integration](./docs-web/continuous_integration.md)
         - [Regressions Caught by Tests](./docs-web/regressions.md)
+        - [Broken Changes Stopped by the Pipeline](./docs-web/pipeline_catches.md)
       - [Deployment](./docs-web/deploy_aio.md)
   - [FOV Software Documentation](./docs-obs/readme.md)
     - [Building FOV Software](./docs-obs/building.md)
