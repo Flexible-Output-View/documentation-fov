@@ -2,12 +2,15 @@
 
 Complete documentation of the backend testing, linting, and quality infrastructure created.
 
+> [!NOTE]
+> This page records the initial QA setup of the backend. Test types, coverage targets and test conventions are now defined in the [Testing Policy](../../testing_policy.md), and the CI workflows in [Continuous Integration](../continuous_integration.md). Where this page differs, those pages apply.
+
 ---
 
 ## 📋 Overview
 
 The FOV Backend now includes a **comprehensive quality assurance infrastructure** with:
-- ✅ **Automated Testing** (Jest with 50%+ coverage requirements)
+- ✅ **Automated Testing** (Jest, 80% coverage target, see the [Testing Policy](../../testing_policy.md))
 - ✅ **Code Quality Enforcement** (ESLint with strict rules)
 - ✅ **Continuous Integration** (GitHub Actions on every push/PR)
 - ✅ **Complete Documentation** (Architecture, deployment, security, development guides)
@@ -22,7 +25,7 @@ The FOV Backend now includes a **comprehensive quality assurance infrastructure*
 | File | Purpose |
 |------|---------|
 | [`.eslintrc.json`](.eslintrc.json) | ESLint code style rules (4-space indent, single quotes, strict equality, etc.) |
-| [`jest.config.js`](jest.config.js) | Jest testing framework configuration with 50% coverage threshold |
+| [`jest.config.js`](jest.config.js) | Jest testing framework configuration (test files and coverage scope) |
 | [`package.json`](package.json) | Updated with test/lint scripts and dev dependencies |
 | [`.env.example`](.env.example) | Environment template for development |
 | [`.env.production.example`](.env.production.example) | Production environment template |
@@ -36,7 +39,7 @@ The FOV Backend now includes a **comprehensive quality assurance infrastructure*
 | [`src/__tests__/categories.test.js`](src/__tests__/categories.test.js) | Category routes | CRUD operations, validation |
 | [`src/__tests__/streams-utils.test.js`](src/__tests__/streams-utils.test.js) | Stream utilities | Playlist validation, segment counting |
 
-**Total Tests**: 18 test cases covering critical modules
+**Total Tests at setup**: 18 test cases. The suite has since grown to 19 test files and 215 tests (December 2026).
 
 ### Documentation Files
 
@@ -71,7 +74,8 @@ npm install
 ### Run Tests
 
 ```bash
-npm test                 # Run all tests with coverage
+npm test                 # Run all tests
+npm run test:coverage    # Run all tests with coverage
 npm run test:watch      # Watch mode for development
 ```
 
@@ -95,19 +99,16 @@ npm start                # Production mode
 
 ### Test Coverage
 
-**Current Thresholds** (by module):
-```javascript
-{
-    branches: 50,      // Decision paths
-    functions: 50,     // Function coverage
-    lines: 50,         // Line coverage
-    statements: 50     // Statement coverage
-}
-```
+**Targets** (set and justified in the [Testing Policy](../../testing_policy.md#3-coverage-targets)):
+
+| Scope | Line coverage | Branch coverage |
+| :--- | :--- | :--- |
+| Backend, whole codebase | ≥ 80% | No target |
+| Critical-path files | ≥ 90% | ≥ 80% |
 
 **View Coverage Report**:
 ```bash
-npm test
+npm run test:coverage
 open coverage/lcov-report/index.html
 ```
 
@@ -135,14 +136,17 @@ src/__tests__/
 ├── categories.test.js      # Category management
 └── streams-utils.test.js   # HLS playlist utilities
 
-Total: 18 test cases
+Total at setup: 18 test cases
 ```
 
 ### Running Tests
 
 ```bash
-# All tests with coverage
+# All tests
 npm test
+
+# All tests with coverage
+npm run test:coverage
 
 # Specific test file
 npm test -- users.test.js
@@ -219,16 +223,18 @@ npm run lint:fix         # Auto-fix issues
 **File**: `.github/workflows/backend-tests.yml`
 
 **Triggers**:
-- On push to `backend/` directory
-- On pull request to `main` branch
+- On push touching `backend/**`
+- On pull request to `main` or `dev`
 
 **Steps**:
-1. Checkout code
-2. Setup Node.js v20
+1. Checkout code and start a PostgreSQL service container
+2. Setup Node.js 22.12.0
 3. Install dependencies (`npm ci`)
-4. Run linter (`npm run lint`)
-5. Run tests with coverage (`npm test`)
-6. Upload coverage report as artifact
+4. Load the database schema (`fovwebdb.sql`)
+5. Run tests with coverage (`npm run test:coverage`)
+6. Run PostgreSQL integration tests (`npm run test:integration`)
+7. Upload coverage to Codecov (`backend` flag) and as an artifact
+8. Run linter (`npm run lint`)
 
 **Status Badge** (add to README):
 ```markdown
@@ -303,11 +309,12 @@ npm run lint:fix
 npm test
 
 # 3. Check coverage hasn't dropped
+npm run test:coverage
 # (View coverage/lcov-report/index.html)
 
 # 4. Commit with meaningful message
 git add .
-git commit -m "feat: add user authentication"
+git commit -m "ADD: user authentication"
 ```
 
 ### Pull Request
@@ -371,7 +378,7 @@ docker push registry/fov-backend:0.2.0
 
 Pass all of:
 - ✅ ESLint with no errors
-- ✅ Jest with 50%+ coverage
+- ✅ Jest with ≥ 80% line coverage (≥ 90% on the critical path)
 - ✅ All tests passing
 - ✅ No hardcoded secrets
 - ✅ Parameterized SQL queries only
@@ -441,7 +448,7 @@ npm run lint:fix         # Auto-fix style issues
 ```bash
 npm test                                    # Full test suite
 npm test -- users.test.js                  # Specific test
-npm test -- --coverage --verbose           # Detailed coverage
+npm run test:coverage -- --verbose        # Detailed coverage
 npm run test:watch                         # Watch mode
 ```
 
@@ -454,7 +461,7 @@ npm run test:watch                         # Watch mode
 - [ ] Add comprehensive input validation (joi/yup)
 - [ ] Implement rate limiting
 - [ ] Add Swagger/OpenAPI documentation
-- [ ] Increase coverage to 75%+
+- [ ] Reach the coverage targets of the Testing Policy
 - [ ] Security headers middleware
 
 ### v0.3.0
@@ -478,8 +485,8 @@ npm run test:watch                         # Watch mode
 The FOV Backend now has:
 
 ✅ **Complete Testing Setup**
-- 18 unit tests across 4 test files
-- 50%+ coverage requirement
+- 18 unit tests across 4 test files at setup (215 tests in 19 files in December 2026)
+- 80% coverage target
 - Automated testing in CI/CD
 
 ✅ **Code Quality Enforcement**

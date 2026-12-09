@@ -344,7 +344,7 @@ supertest (API testing)
 **Testing:**
 - Unit tests for critical modules (DB, routes)
 - Mocked external dependencies
-- 50%+ code coverage threshold
+- 80% coverage target, 90% on the critical path (see the [Testing Policy](../../testing_policy.md))
 
 ---
 

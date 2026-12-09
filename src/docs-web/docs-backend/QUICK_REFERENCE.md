@@ -19,7 +19,8 @@ Visit: http://localhost:4000
 npm run dev              # Start with auto-restart (Ctrl+C to stop)
 
 # Testing
-npm test                 # Run all tests + coverage
+npm test                 # Run all tests
+npm run test:coverage    # Run all tests + coverage
 npm run test:watch      # Auto-rerun on file changes
 
 # Code Quality
@@ -45,7 +46,7 @@ npm test
 
 # 4. If tests pass, commit!
 git add .
-git commit -m "feat: description"
+git commit -m "ADD: description"
 ```
 
 ---
@@ -151,11 +152,12 @@ MEDIA_ROOT=./media
 ## Test Coverage
 
 ```
-Run: npm test
+Run: npm run test:coverage
 
 View: open coverage/lcov-report/index.html
 
-Current threshold: 50%
+Targets: ≥ 80% of lines overall, ≥ 90% on the critical path
+(see the Testing Policy)
 ```
 
 ---
@@ -201,7 +203,7 @@ npm test
 
 # 3. Commit & push
 git add .
-git commit -m "feat: add feature"
+git commit -m "ADD: feature"
 git push
 
 # 4. Wait for GitHub Actions ✅

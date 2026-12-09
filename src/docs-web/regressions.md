@@ -4,7 +4,7 @@
 
 This page documents regressions in the FOV web player (`web-fov/fov-angular`) and the automated tests that catch them. For each one it gives what broke, how and when it was found, the fix, and the test that fails if the bug comes back.
 
-All tests listed here are in `fov-angular/src/app/components/fov-player/fov-player.component.spec.ts`. The [Angular Tests](./continuous_integration.md#angular-tests) workflow runs them on every push that touches `fov-angular/**` and on every Pull Request to `main` or `dev`.
+All tests listed here are in `fov-angular/src/app/components/fov-player/fov-player.component.spec.ts`. The three fixes and their tests were merged into `dev` with Pull Request [#234](https://github.com/Flexible-Output-View/web-fov/pull/234). The [Angular Tests](./continuous_integration.md#angular-tests) workflow runs them on every push that touches `fov-angular/**` and on every Pull Request to `main` or `dev`.
 
 ## Summary
 

@@ -14,7 +14,7 @@ Run these commands before committing code:
 
 ### Testing
 - [ ] **Unit Tests**: `npm test` passes with no failures
-- [ ] **Coverage**: Coverage report shows ≥ 50%
+- [ ] **Coverage**: `npm run test:coverage` shows ≥ 80% of lines, and ≥ 90% on critical-path files (see the [Testing Policy](../../testing_policy.md))
 - [ ] **Edge Cases**: Tests cover error scenarios
 - [ ] **Mocking**: External dependencies properly mocked
 
@@ -50,7 +50,7 @@ Before deploying to production:
 
 ### Testing
 - [ ] **Full Test Suite**: `npm test` passes
-- [ ] **Coverage**: Maintained or improved (≥50%)
+- [ ] **Coverage**: Maintained or improved (≥ 80% overall, ≥ 90% on the critical path)
 - [ ] **Integration Tests**: Tested with real database
 - [ ] **Manual Testing**: Features tested manually
 
@@ -95,16 +95,18 @@ on:
     paths:
       - "backend/**"
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 ```
 
 **Steps:**
-1. Checkout code
-2. Setup Node.js v20
+1. Checkout code and start a PostgreSQL service container
+2. Setup Node.js 22.12.0
 3. Install dependencies (`npm ci`)
-4. Lint code (`npm run lint`)
-5. Run tests with coverage (`npm test`)
-6. Upload coverage report as artifact
+4. Load the database schema (`fovwebdb.sql`)
+5. Run tests with coverage (`npm run test:coverage`)
+6. Run PostgreSQL integration tests (`npm run test:integration`)
+7. Upload coverage to Codecov and as an artifact
+8. Lint code (`npm run lint`)
 
 ### Checking CI Results
 
@@ -122,7 +124,7 @@ npm test
 
 # Commit and push again
 git add .
-git commit -m "fix: linting issues"
+git commit -m "FIX: linting issues"
 git push
 ```
 
@@ -132,22 +134,19 @@ git push
 
 ### Current Coverage Targets
 
-```javascript
-// jest.config.js
-coverageThreshold: {
-    global: {
-        branches: 50,      // 50% of decision points
-        functions: 50,     // 50% of functions
-        lines: 50,        // 50% of code lines
-        statements: 50    // 50% of statements
-    }
-}
-```
+The targets are set and justified in the [Testing Policy](../../testing_policy.md#3-coverage-targets):
+
+| Scope | Line coverage | Branch coverage |
+| :--- | :--- | :--- |
+| Backend, whole codebase | ≥ 80% | No target |
+| Critical-path files | ≥ 90% | ≥ 80% |
+
+They are not yet enforced by `jest.config.js`: the reviewer checks them on the Codecov report of each Pull Request.
 
 ### View Coverage Report
 
 ```bash
-npm test
+npm run test:coverage
 
 # Open in browser
 open coverage/lcov-report/index.html
@@ -158,10 +157,10 @@ open coverage/lcov-report/index.html
 **Add missing tests:**
 ```bash
 # Identify uncovered lines
-npm test -- --coverage --verbose
+npm run test:coverage -- --verbose
 
-# Find files with lowest coverage
-# Edit coverage/lcov-report/index.html
+# Find files with lowest coverage, critical-path files first
+# Open coverage/lcov-report/index.html
 
 # Add tests for that module
 touch src/__tests__/module.test.js
@@ -171,10 +170,10 @@ touch src/__tests__/module.test.js
 ```javascript
 // If `getSegmentCount()` shows only 60% coverage
 describe('getSegmentCount', () => {
-    test('should handle file system errors', () => {
+    test('handles file system errors', () => {
         // Test error case
     });
-    test('should return 0 for invalid content', () => {
+    test('returns 0 for invalid content', () => {
         // Test edge case
     });
 });
@@ -209,14 +208,14 @@ chmod +x scripts/pre-commit.sh
 ### Generate Coverage Report
 
 ```bash
-npm test
+npm run test:coverage -- --coverageReporters=json-summary --coverageReporters=lcov
 
-# Create summary
-coverage_percentage=$(cat coverage/coverage-summary.json | grep -o '"lines":[^}]*' | grep -o '[0-9.]*')
+# Read the total line coverage
+coverage_percentage=$(node -p "require('./coverage/coverage-summary.json').total.lines.pct")
 
 echo "Coverage: ${coverage_percentage}%"
-if (( $(echo "$coverage_percentage < 50" | bc -l) )); then
-    echo "⚠️ Coverage below 50% threshold"
+if (( $(echo "$coverage_percentage < 80" | bc -l) )); then
+    echo "⚠️ Coverage below the 80% target"
     exit 1
 fi
 ```
@@ -364,13 +363,13 @@ npm run lint       # Verify fixed
 
 1. Run coverage report:
    ```bash
-   npm test -- --coverage
+   npm run test:coverage
    open coverage/lcov-report/index.html
    ```
 
 2. Identify new uncovered code
 3. Write tests for those lines
-4. Commit with message: `test: improve coverage for module-name`
+4. Commit with message: `TEST: improve coverage for module-name`
 
 ---
 

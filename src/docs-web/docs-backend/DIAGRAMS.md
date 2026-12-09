@@ -176,7 +176,7 @@ app (index.js)
 │ Jest reads jest.config.js                                   │
 │   ├─ testMatch: '**/__tests__/**/*.test.js'                │
 │   ├─ collectCoverageFrom: src/**/*.js                       │
-│   └─ coverageThreshold: 50%                                 │
+│   └─ targets: see the Testing Policy (80%, 90% critical)     │
 └────────────────┬─────────────────────────────────────────────┘
                  │
                  ▼
@@ -198,14 +198,14 @@ app (index.js)
 ┌──────────────────────────────────────────────────────────────┐
 │ COVERAGE ANALYSIS                                            │
 │                                                              │
-│ Instrument code and track execution:                        │
-│ ├─ Statements: 62% (123/198 lines)                         │
-│ ├─ Branches: 48% (72/150 decision paths)                   │
-│ ├─ Functions: 70% (35/50 functions)                        │
-│ └─ Lines: 65% (128/197 lines)                              │
+│ npm run test:coverage instruments code and tracks execution: │
+│ ├─ Statements: 79.7% (1076/1350)                             │
+│ ├─ Branches: 73.8% (711/964)                                 │
+│ ├─ Functions: 84.6% (159/188)                                │
+│ └─ Lines: 79.5% (1058/1330)            (December 9, 2026)    │
 │                                                              │
-│ If coverage < 50%:                                          │
-│ └─ ❌ Tests FAIL (threshold not met)                        │
+│ Report uploaded to Codecov; the reviewer checks the targets. │
+│ A failing test fails the run; low coverage does not (yet).   │
 └────────────────┬─────────────────────────────────────────────┘
                  │
         ┌────────┴────────┐
@@ -306,12 +306,14 @@ app (index.js)
                  ▼
 ┌─────────────────────────────────────────────────────────────┐
 │ GitHub Actions Runner (Ubuntu Latest)                       │
-│ ├─ Step 1: Checkout Code                                  │
-│ ├─ Step 2: Setup Node.js v20                              │
-│ ├─ Step 3: npm ci (clean install)                         │
-│ ├─ Step 4: npm run lint (check code style)                │
-│ ├─ Step 5: npm test (run tests with coverage)             │
-│ └─ Step 6: Upload coverage report                         │
+│ ├─ Step 1: Checkout code, start PostgreSQL service          │
+│ ├─ Step 2: Setup Node.js 22.12.0                            │
+│ ├─ Step 3: npm ci (clean install)                           │
+│ ├─ Step 4: Load the database schema                         │
+│ ├─ Step 5: npm run test:coverage                            │
+│ ├─ Step 6: npm run test:integration (PostgreSQL)            │
+│ ├─ Step 7: Upload coverage to Codecov and artifacts         │
+│ └─ Step 8: npm run lint (check code style)                  │
 └────────────────┬────────────────────────────────────────────┘
                  │
         ┌────────┴────────┐
