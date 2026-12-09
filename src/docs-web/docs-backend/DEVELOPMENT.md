@@ -61,7 +61,17 @@ Single process, requires manual restart on code changes.
 npm test
 ```
 
-Generates coverage report in `coverage/` directory.
+**Run all tests with coverage:**
+```bash
+npm run test:coverage
+```
+
+Generates the coverage report in the `coverage/` directory.
+
+**Run the PostgreSQL integration tests** (starts a test database with Docker):
+```bash
+npm run test:integration
+```
 
 **Watch mode (recommended during development):**
 ```bash
@@ -85,7 +95,6 @@ PASS  src/__tests__/users.test.js
 
 Test Suites: 1 passed, 1 total
 Tests:       6 passed, 6 total
-Coverage: 62% statements, 48% branches
 ```
 
 ### Code Quality
@@ -326,7 +335,7 @@ describe('Feature to test', () => {
         // Setup before each test
     });
 
-    test('should do something', async () => {
+    test('does something', async () => {
         // Arrange
         const input = 'test';
         
@@ -355,21 +364,18 @@ db.query.mockRejectedValue(new Error('DB Error'));
 
 ### Coverage Goals
 
-Current threshold (in `jest.config.js`):
-```javascript
-coverageThreshold: {
-    global: {
-        branches: 50,        // 50% of branch paths
-        functions: 50,       // 50% of functions
-        lines: 50,          // 50% of lines
-        statements: 50      // 50% of statements
-    }
-}
-```
+The targets are set and justified in the [Testing Policy](../../testing_policy.md#3-coverage-targets), which also defines where tests live, how they are named and when they are written:
+
+| Scope | Line coverage | Branch coverage |
+| :--- | :--- | :--- |
+| Backend, whole codebase | ≥ 80% | No target |
+| Critical-path files | ≥ 90% | ≥ 80% |
+
+They are not yet enforced by `jest.config.js`: the reviewer checks them on the Codecov report of each Pull Request.
 
 To view coverage report:
 ```bash
-npm test
+npm run test:coverage
 open coverage/lcov-report/index.html
 ```
 
@@ -391,39 +397,30 @@ open coverage/lcov-report/index.html
 
 3. **Check coverage hasn't dropped:**
    ```bash
-   npm test
+   npm run test:coverage
    # View coverage/lcov-report/index.html
    ```
 
 4. **Commit with meaningful message:**
    ```bash
-   git commit -m "feat: add user authentication routes"
+   git commit -m "ADD: user authentication routes"
    ```
 
 ### Commit Message Format
 
+Follow the format defined in the [Contribution Guidelines](../../contributing.md#commit-message-format):
+
 ```
-<type>(<scope>): <subject>
-
-<body>
-
-<footer>
+PREFIX: Short description
+(Optional detailed description)
 ```
-
-**Types:**
-- `feat:` New feature
-- `fix:` Bug fix
-- `docs:` Documentation
-- `style:` Code style (lint, formatting)
-- `test:` Tests
-- `chore:` Dependencies, config
 
 **Examples:**
 ```
-feat(users): add password hashing
-fix(streams): handle missing HLS segments
-docs(readme): clarify installation steps
-test(db): increase coverage to 75%
+ADD: password hashing for users
+FIX: handle missing HLS segments
+DOC: clarify installation steps
+TEST: cover FFmpeg restart in mediaServer
 ```
 
 ---
@@ -463,7 +460,9 @@ const pool = mysql.createPool({
 | Command | Purpose |
 |---------|---------|
 | `npm run dev` | Start dev server with hot-reload |
-| `npm test` | Run tests with coverage |
+| `npm test` | Run tests |
+| `npm run test:coverage` | Run tests with coverage |
+| `npm run test:integration` | Run PostgreSQL integration tests |
 | `npm run test:watch` | Watch mode for tests |
 | `npm run lint` | Check code style |
 | `npm run lint:fix` | Auto-fix linting issues |

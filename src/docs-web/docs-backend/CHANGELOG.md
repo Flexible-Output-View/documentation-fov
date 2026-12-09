@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [Unreleased]
 
+### Changed
+- **Testing and coverage** (December 9, 2026): the 50% coverage threshold of `0.1.0` is replaced by the targets of the [Testing Policy](../../testing_policy.md):
+  - ≥ 80% of lines over the whole backend;
+  - ≥ 90% of lines and ≥ 80% of branches on the critical-path files (`mediaServer.mjs`, `streamTrackUtils.js`, `streamSettings.js`, `streamKey.js`, `routes/streams.js`, `routes/streamSettings.js`, `routes/auth.js`, `utils/auth.js`, `middleware/auth.js`).
+  - These targets are not enforced by `jest.config.js`. The reviewer checks them on the Codecov report (`backend` flag) of each Pull Request.
+  - Coverage on December 9, 2026: 79.5% of lines overall, 81.3% on the critical path.
+- `npm run test:coverage` now generates the coverage report. `npm test` runs the tests without coverage.
+- The `Backend Tests & Lint` workflow also runs the PostgreSQL integration tests (`npm run test:integration`) against a PostgreSQL service container, and uploads coverage to Codecov.
+
 ### Planned Features
 - JWT authentication for protected endpoints
 - Input validation & sanitization middleware

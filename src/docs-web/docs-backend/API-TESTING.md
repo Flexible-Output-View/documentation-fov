@@ -380,13 +380,9 @@ $ npm test
 Test Suites: 1 passed, 1 total
 Tests:       6 passed, 6 total
 Time:        2.345s
-
-Coverage summary:
-  Statements   : 62% ( 123/198 )
-  Branches     : 48% ( 72/150 )
-  Functions    : 70% ( 35/50 )
-  Lines        : 65% ( 128/197 )
 ```
+
+Run `npm run test:coverage` to also get the coverage report. The coverage targets are in the [Testing Policy](../../testing_policy.md#3-coverage-targets).
 
 
 ---
