@@ -26,6 +26,7 @@
         - [QA Setup Summary](./docs-web/docs-backend/QA_SETUP_SUMMARY.md)
         - [Quick Reference](./docs-web/docs-backend/QUICK_REFERENCE.md)
         - [Changelog](./docs-web/docs-backend/CHANGELOG.md)
+      - [Running the Tests](./docs-web/running_tests.md)
       - [Continuous Integration](./docs-web/continuous_integration.md)
         - [Regressions Caught by Tests](./docs-web/regressions.md)
       - [Deployment](./docs-web/deploy_aio.md)
