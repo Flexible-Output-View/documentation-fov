@@ -1,6 +1,6 @@
 # Running the Tests
 
-> **Last Updated:** December 9, 2026
+> **Last Updated:** December 10, 2026
 
 This page explains how to run the automated tests of the FOV web platform (`web-fov`) on your machine: the backend (Node.js) and the frontend (Angular).
 
@@ -50,7 +50,7 @@ npm ci
 | `npm run test:integration` | Runs the PostgreSQL integration tests (see below) |
 | `npm run lint` | Runs ESLint, as the CI does |
 
-**Expected result** of `npm test` on `dev` (December 9, 2026):
+**Expected result** of `npm test` on `dev` (December 10, 2026):
 
 ```text
 Test Suites: 1 skipped, 18 passed, 18 of 19 total
@@ -114,10 +114,10 @@ export const environment = {
 | `npm test` | Runs the tests and re-runs them every time you save a file. Stop with `Ctrl+C`. |
 | `npm run test:a11y` | Builds the app and runs the accessibility audit with axe-core in Chrome (see below) |
 
-**Expected result** of `npx ng test --watch=false` on `dev` (December 9, 2026):
+**Expected result** of `npx ng test --watch=false` on `dev` (December 10, 2026):
 
 ```text
-TOTAL: 649 SUCCESS
+TOTAL: 686 SUCCESS
 ```
 
 ### Accessibility audit

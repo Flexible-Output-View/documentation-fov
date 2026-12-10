@@ -12,6 +12,7 @@
   - [Code of Conduct](./CODE_OF_CONDUCT.md)
 - [Developer Documentation](./developer_docs.md)
   - [Testing Policy](./testing_policy.md)
+  - [Code Quality Measurements](./code_quality.md)
   - [FOV Web documentation](./docs-web/readme.md)
       - [Frontend Documentation](./docs-web/docs-frontend/readme.md)
         -  [Deployment](./docs-web/docs-frontend/DEPLOYMENT.md)

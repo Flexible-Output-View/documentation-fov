@@ -1,6 +1,6 @@
 # Testing Policy
 
-> **Last Updated:** December 9, 2026
+> **Last Updated:** December 10, 2026
 
 This page explains how the FOV team tests its software: what we protect first, which kind of test goes where, what stays manual, the coverage we aim for, and the conventions every contributor follows.
 
@@ -130,19 +130,20 @@ The end-to-end test stops at the API: it checks that the stream and its tracks a
 
 ### Current figures
 
-Measured on December 9, 2026 on `web-fov` `dev` (`0035f19`), with `npm run test:coverage` (backend) and `ng test --code-coverage` (frontend).
+Measured on December 10, 2026 on `web-fov` `dev` (`7c35132`), with `npm run test:coverage` (backend) and `ng test --code-coverage` (frontend).
 
 | Scope | Lines | Branches | Target met |
 | :--- | :--- | :--- | :--- |
 | Backend, whole codebase | 79.5% (1058 / 1330) | 73.8% | No, 0.5 points short |
 | Backend, critical path | 81.3% (755 / 929) | 73.8% | No |
-| Frontend, whole codebase | 89.3% (1914 / 2143) | 78.5% | Yes |
-| Frontend, critical path | 86.0% (1206 / 1403) | 75.7% | No |
+| Frontend, whole codebase | 98.1% (2113 / 2155) | 87.7% | Yes |
+| Frontend, critical path | 99.3% (1393 / 1403) | 88.2% | Yes |
 
-The critical path is 70% of the backend lines and 65% of the frontend lines. Two files hold most of the missing coverage:
+The critical path is 70% of the backend lines and 65% of the frontend lines.
 
-- `mediaServer.mjs` (backend ingest, 71.8% of lines): 100 uncovered lines, mostly FFmpeg process lifecycle and SRT listener errors.
-- `fov-player.component.ts` (frontend player, 82.1% of lines): 191 uncovered lines, mostly hls.js error paths and buffer and sync edge cases.
+The frontend meets all its targets since December 10, 2026. Tests added that day on `fov-player.component.ts` (hls.js wiring, synchronized start, layout and loading edge cases) raised the player from 82.1% to 99.6% of lines, with 4 uncovered lines left. Before them, on `0035f19`, the frontend was at 89.3% overall and 86.0% on the critical path.
+
+On the backend, `mediaServer.mjs` (ingest, 71.8% of lines) holds most of the missing critical-path coverage: 100 uncovered lines, mostly FFmpeg process lifecycle and SRT listener errors.
 
 Outside the critical path, `chatSocket.js` (74 lines, 0%) is the main reason the backend sits below 80%.
 
