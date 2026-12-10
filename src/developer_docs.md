@@ -9,6 +9,9 @@ Welcome to the FOV Developer Documentation! This section provides comprehensive 
 * **[Testing Policy](./testing_policy.md)**
   What we test, how, the coverage we aim for, and our test conventions.
 
+* **[Code Quality Measurements](./code_quality.md)**
+  Quality measured at the start and at the end, the rules we apply, and our technical debt.
+
 * **[FOV Web Documentation](./docs-web/index.html)**
   Technical specifications, architecture, and deployment procedures for the Angular frontend and Node.js backend infrastructure.
   * [Frontend Documentation](./docs-web/docs-frontend/index.html)

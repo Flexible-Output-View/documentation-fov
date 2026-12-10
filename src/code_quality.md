@@ -1,0 +1,273 @@
+# Code Quality Measurements
+
+> **Last Updated:** December 10, 2026
+
+This page records the quality of the FOV code at three points: at the start of our quality work, and before and after the quality fixes of December 10, 2026. It also lists the rules we apply, the exceptions we chose, and the technical debt we know about.
+
+It covers:
+
+- **`web-fov`**: the Node.js backend and the Angular frontend.
+- **`obs-studio-fov`**: only the files written by the FOV team (the `flexible-output-view` plugin and `frontend/utility/FOVSystem.*`), about 2,400 lines. The rest of the fork is upstream OBS Studio code, which we do not maintain.
+
+Testing strategy and coverage targets are described in the [Testing Policy](./testing_policy.md).
+
+---
+
+## 1. Baseline, Before and After Measurements
+
+### When and what
+
+| | Date | `web-fov` (`dev`) | `obs-studio-fov` (`dev`) |
+| :--- | :--- | :--- | :--- |
+| **Baseline** | October 7, 2026, the team's first quality measurement | `4221cf1` | `856affcb8` |
+| **Before fixes** | December 10, 2026, before the quality fixes | `0035f19` | `3e1ae8933` |
+| **After fixes** | December 10, 2026, after the quality fixes | `7c35132`, merge of PR [#236](https://github.com/Flexible-Output-View/web-fov/pull/236) | `7d47e0025`, merge of PR [#75](https://github.com/Flexible-Output-View/obs-studio-fov/pull/75) |
+
+We re-ran the same tools, with the same configuration, on the three versions of the code. Coverage figures for December 10 come from Codecov on the two `web-fov` commits above, and from local Karma runs (`ng test --code-coverage`) on the same commits. Earlier coverage, Dependabot and Dependency-Track figures come from the readings the team took on Codecov and GitHub at the time (October 7, November 6 and November 26, 2026).
+
+### Where we measure
+
+The "Before fixes" and "After fixes" measurements are taken on `dev`, the integration branch where the CI runs on every Pull Request. `main` only receives merges of `dev`, with no other change, so the figures of `dev` are those of `main` once `dev` is merged. For `web-fov`, this merge happened on December 10, 2026 (PR [#237](https://github.com/Flexible-Output-View/web-fov/pull/237)): `main` now points to the merge commit `71dec7f`, whose content is identical to `7c35132`, and Codecov reports the same coverage on both branches.
+
+The exception is Dependabot. GitHub only runs it on the default branch (`main`), so its count can only be read on `main` after the merge. Reading it also needs access rights to the repository's security alerts, which we did not use for this measurement. Until it is read, `npm audit`, measured on `dev`, gives the same information.
+
+### Results
+
+| Measure | Tool | Baseline (Oct 7) | Before fixes (Dec 10) | After fixes (Dec 10) | Trend |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Backend lint errors / warnings | ESLint 8 | 0 / 0 | 0 / 0 | 0 / 0 | = |
+| Frontend compile errors | TypeScript `strict` and Angular `strictTemplates` (`ng build`) | 0 | 0 | 0 | = |
+| Frontend build warnings | `ng build` size budgets | 4 | 8 | 1 (see the note below) | ✅ |
+| Initial bundle size | `ng build` | 1.13 MB | 1.25 MB | 339 kB (94 kB transferred) | ✅ |
+| Accessibility violations | axe-core, WCAG 2.2 AA | Not measured (first scan on Nov 6) | 0 (94 of 94 page states pass) | 0 (94 of 94 page states pass) | ✅ |
+| OBS fork static analysis findings | cppcheck 2.13 | 6 | 6 | 2 | ✅ |
+| OBS fork formatting differences | clang-format 19 | 6 | 8 | 0 | ✅ |
+| Vulnerable npm packages, backend | `npm audit` | 38 (2 critical, 8 high) | 39 (2 critical, 8 high) | 26 (0 critical, 0 high) | ✅ |
+| Vulnerable npm packages, frontend | `npm audit` | 42 (3 critical, 13 high) | 37 (2 critical, 13 high) | 30 (1 critical, 8 high) | ✅ |
+| Dependabot and vulnerability alerts on `main` | GitHub | 106 | 53 (Nov 26) | — (not read yet, see [Where we measure](#where-we-measure)) | — |
+| Line coverage, whole `web-fov` | Codecov | 34.47% (726 / 2,106 lines) | 82.02% (2,884 / 3,516 lines) | 87.75% (3,096 / 3,528 lines) | ✅ |
+| Line coverage, backend | Codecov | 70.19% | 76.75% | 76.75% | ✅ |
+| Line coverage, frontend | Codecov | 14.80% | 85.28% | 94.51% | ✅ |
+| Line coverage, frontend, local Karma run | `ng test --code-coverage` | — (not measured locally) | 89.31% (1,914 / 2,143 lines) | 98.05% (2,113 / 2,155 lines) | ✅ (since before fixes) |
+| Line coverage, `fov-player.component.ts`, local Karma run | `ng test --code-coverage` | — (not measured locally) | 82.13% (878 / 1,069 lines) | 99.63% (1,065 / 1,069 lines) | ✅ (since before fixes) |
+| Automated tests, backend | Jest | 92 tests in 14 files | 215 tests in 19 files | 215 tests in 19 files | ✅ |
+| Automated tests, frontend | Jasmine and Karma | 39 tests in 4 files | 649 tests in 37 files | 686 tests in 37 files | ✅ |
+
+The Trend column compares the baseline with the "After fixes" column.
+
+**In short:** errors (lint and compiler) stayed at 0 at all three points. Warnings (lint, build budgets, cppcheck and clang-format) went from 16 at the baseline (0 + 4 + 6 + 6) to 22 before the fixes (0 + 8 + 6 + 8), then to 3 after them (0 + 1 + 2 + 0).
+
+Coverage readings over time:
+
+| Date | Coverage (whole / backend / frontend) | Dependabot alerts on `main` |
+| :--- | :--- | :--- |
+| October 7, 2026 | 34.47% / 70.19% / 14.80% | 106 |
+| November 6, 2026 | 81.06% / 75.16% / 83.72% | 46 |
+| November 26, 2026 | 81.27% / 76.75% / 84.10% | 53 |
+| December 10, 2026, before fixes (`0035f19`) | 82.02% / 76.75% / 85.28% | — (not read) |
+| December 10, 2026, after fixes (`7c35132`) | 87.75% / 76.75% / 94.51% | — (not read) |
+
+[Dependency-Track](https://dependencytrack.org) was added on November 19, 2026, so it has no baseline. Its first reading, on November 26, 2026, covers the backend and frontend projects:
+
+| Portfolio vulnerabilities | Vulnerabilities | Projects at risk | Vulnerable components | Inherited risk score |
+| :--- | :--- | :--- | :--- | :--- |
+| 68 | 20 | 2 | 25 | 266 |
+
+> [!NOTE]
+> All three `npm audit` columns were measured on December 10, 2026, with that day's advisory database. The baseline column therefore shows the October dependencies checked against December's known vulnerabilities, not what `npm audit` reported in October.
+
+> [!NOTE]
+> Local coverage (Karma) and Codecov figures are not directly comparable. Codecov counts a line with an untaken branch as "partial", not as covered, so its figures are lower. For example, Codecov reports 95.45% of lines for `fov-player.component.ts` after the fixes, where the local run reports 99.63%.
+
+> [!IMPORTANT]
+> Frontend build warnings went from 8 to 1 for two different reasons:
+>
+> - **Lazy loading removed the initial bundle warning.** This is a real code change: the initial bundle went from 1.25 MB to 339 kB.
+> - **The component stylesheet budget was raised from 4 kB to 8 kB.** This removed 6 warnings without changing the code (see [Frontend: exceptions we chose](#frontend-exceptions-we-chose)).
+>
+> With the old 4 kB budget, 7 warnings would remain. The last warning is `fov-player.component.scss`, at 13.16 kB against the 8 kB budget (debt item [D1](#3-technical-debt-log)).
+
+### How to reproduce the measurements
+
+| Measure | Command |
+| :--- | :--- |
+| Backend lint | `cd backend && npx eslint src/ --ext .js,.mjs` |
+| Frontend build | `cd fov-angular && npx ng build` |
+| Accessibility | `cd fov-angular && npm run test:a11y` |
+| Vulnerable packages | `npm audit --package-lock-only` in `backend/` and in `fov-angular/` |
+| Tests | See [Running the Tests](./docs-web/running_tests.md) |
+| Frontend coverage, local | `cd fov-angular && npx ng test --watch=false --code-coverage` |
+| Coverage of a commit, Codecov | `https://api.codecov.io/api/v2/github/Flexible-Output-View/repos/web-fov/commits/<full commit hash>` |
+| OBS fork, static analysis | `cppcheck --enable=all --check-level=exhaustive --language=c++` with the suppressions listed in [section 2](#obs-fork-cppcheck), on the FOV `.cpp` files. Their headers are analysed through them, as in the CI. |
+| OBS fork, formatting | `clang-format-19 --dry-run` on the FOV files, with the fork's `.clang-format` |
+
+### What we fixed between October 7 and December 10
+
+- **Test coverage, 34% to 81%.** The frontend went from 4 to 37 test files and from 14.8% to 84.1% coverage, partly through external contributions (see [External Contribution](./external_contribution.md)). The backend went from 92 to 215 tests, including integration tests against a real PostgreSQL database and real HLS files.
+- **Accessibility, 7 issues to 0.** The accessibility scanner opened 7 issues on its first run, on November 6:
+  - [#191](https://github.com/Flexible-Output-View/web-fov/issues/191): the login button did not meet the minimum color contrast. Fixed by PR [#199](https://github.com/Flexible-Output-View/web-fov/pull/199) on November 12.
+  - [#192](https://github.com/Flexible-Output-View/web-fov/issues/192): a link on the "How does it work" page could only be told apart by its color. Fixed by PR [#200](https://github.com/Flexible-Output-View/web-fov/pull/200) on November 12.
+  - [#185](https://github.com/Flexible-Output-View/web-fov/issues/185) to [#189](https://github.com/Flexible-Output-View/web-fov/issues/189): a `<meta http-equiv="refresh">` tag on 5 pages of the production site. This tag has never been in the FOV source code. The same day, the scanner was switched to a local build of the app (commit `3ca3f35`), and the 5 issues were closed.
+
+  Two accessibility specs (`color-contrast.spec.ts`, `link-in-text-block.spec.ts`), added with the fixes, now guard against the first two coming back. A full audit of 94 page states passes.
+- **Dependency alerts, 106 to 53.** Dependabot updates were merged through the `bump-dependencies` branch (October 22, and PR [#182](https://github.com/Flexible-Output-View/web-fov/pull/182) on November 12). The count rose again from 46 to 53 between November 6 and November 26 because new advisories were published.
+- **Lint errors blocked before merge.** ESLint stays at 0 because the CI runs it on every push and the team does not merge while it fails. For an example, see [Broken Changes Stopped by the Pipeline](./docs-web/pipeline_catches.md), where 6 ESLint errors were fixed before PR #212 was merged.
+- **OBS fork formatting.** The 3 formatting differences in `integration_test.cpp` were fixed.
+
+### What got worse, and why
+
+Two measures were worse on `dev` on December 10, before the fixes, than at the baseline. Both were fixed the same day (see the next section).
+
+- **Frontend build warnings, 4 to 8.** The player and profile pages gained features (layout saving, visibility labels, settings), which grew the initial bundle from 1.13 MB to 1.25 MB and pushed 4 more component stylesheets over the 4 kB budget.
+- **OBS fork formatting, 6 to 8.** New code in `fov_service.hpp` and `FOVSystem.hpp` was merged unformatted, because no FOV workflow runs clang-format (debt item [D9](#3-technical-debt-log)).
+
+### What we fixed on December 10
+
+In `web-fov`, merged into `dev` by PR [#236](https://github.com/Flexible-Output-View/web-fov/pull/236) (`7c35132`):
+
+- **`346c30f`: `npm audit fix` on the backend and the frontend.** Vulnerable packages went from 76 to 56, critical ones from 4 to 1 and high ones from 21 to 8. What remains:
+  - Backend: 26 moderate vulnerabilities, almost all in development tools. 21 of them need a major update of Jest or ESLint (debt item [D5](#3-technical-debt-log)).
+  - Frontend: the critical one (`piscina`) and 4 high ones (`@angular/build`, `vite`, `rollup`, `picomatch`) come through `@angular/build` (debt item [D4](#3-technical-debt-log)). 3 high ones (`socket.io-client`, `engine.io-client`, `ws`) need a manual update of `socket.io-client`. `tar` has a non-breaking fix that `npm audit fix` did not apply.
+- **`a1ab4f4`: lazy loading of all routes** (`loadComponent`). The initial bundle went from 1.25 MB to 339 kB, under the 500 kB budget. A test in `app.routes.spec.ts` checks that each route loads the right component.
+- **`0516220`: component stylesheet warning budget raised from 4 kB to 8 kB.** This is an exception, explained in [Frontend: exceptions we chose](#frontend-exceptions-we-chose).
+- **`9f92e44`: 36 tests added on `fov-player.component.ts`.** They cover the hls.js wiring, the synchronized start, and edge cases of layout and loading. In a local Karma run:
+  - lines: 82.13% to 99.63%;
+  - branches: 71.32% to 88.03%;
+  - functions: 80.39% to 95.10%;
+  - whole frontend: 89.31% to 98.05% of lines, and the frontend critical path from 85.96% to 99.29%.
+
+The CI on `7c35132` passes: backend tests and lint, Angular tests, accessibility audit, SBOM upload, image build, development deployment, integration test and commit lint.
+
+In `obs-studio-fov`, merged into `dev` by PR [#75](https://github.com/Flexible-Output-View/obs-studio-fov/pull/75) (`7d47e0025`):
+
+- **`6fd68d3b0`: clang-format 19 applied** to `fov_service.hpp` and `FOVSystem.hpp`. Formatting differences went from 8 to 0.
+- **`b9501aace`: 4 of the 6 cppcheck findings fixed.** The 2 left are style suggestions (`useStlAlgorithm`, debt item [D10](#3-technical-debt-log)).
+  - `explicit` on the 2 constructors of `SimpleCurlException`.
+  - `message` moved into the initializer list (`curl_wrapper.hpp`).
+  - `const obs_source_t *` in `FOVSystem.cpp` and `FOVSystem.hpp`.
+
+The changed files compile with g++ and clang++ (`-fsyntax-only`). On `7d47e0025`, the CI passes the Linux build, cppcheck, CodeChecker, the Flatpak build, the integration test and the commit lint. The Windows and macOS builds pass too.
+
+---
+
+## 2. Rules
+
+### Backend: ESLint
+
+The backend uses ESLint 8 with `eslint:recommended` plus the rules below (`backend/.eslintrc.json`). The CI runs `npm run lint` on every push that touches `backend/**` and on every Pull Request to `main` or `dev`.
+
+| Rule | Setting | Why |
+| :--- | :--- | :--- |
+| `eslint:recommended` | All rules | Catches real bugs: undefined variables, unreachable code, duplicate keys |
+| `eqeqeq` | `always` | No type coercion surprises with `==` |
+| `curly` | `all` | Every `if`, `else` and loop has braces, so adding a line never changes the logic by accident |
+| `no-var`, `prefer-const` | error | Block scoping, and values that never change are marked as such |
+| `no-unused-vars` | error | Dead variables usually mean a bug or leftover code |
+| `indent` (4 spaces), `quotes` (single), `semi` (always), `comma-dangle` (never), `brace-style` (`1tbs`), `keyword-spacing`, `space-before-blocks`, `space-infix-ops`, `object-shorthand` | error | One consistent style, so diffs only show real changes |
+| `linebreak-style` | `unix` | The code runs in Linux containers. Windows line endings would show up as noise in diffs. |
+
+### Backend: exceptions we chose
+
+| Exception | Where | Reason |
+| :--- | :--- | :--- |
+| `no-console` only **warns**, and allows `console.log`, `console.warn` and `console.error` | `.eslintrc.json` | The backend runs in Docker and logs to standard output, which `docker compose logs` collects. We have no logging library yet (debt item [D15](#3-technical-debt-log)). |
+| `no-unused-vars` ignores arguments starting with `_` | `.eslintrc.json` | Express recognizes an error handler by its 4 arguments `(err, req, res, next)`, even when `next` is not used. The `_` prefix marks these arguments as intentionally unused. |
+| `// eslint-disable-next-line` on the error handler | `backend/src/index.js`, line 36 | Same Express constraint. Renaming `next` to `_next` would make this exception unnecessary (debt item [D13](#3-technical-debt-log)). |
+
+### Frontend: TypeScript and Angular
+
+The frontend has no linter. Its quality rules come from the compiler, so any violation stops the build:
+
+| Rule | Setting | Why |
+| :--- | :--- | :--- |
+| TypeScript `strict` | `true` | Null checks, no implicit `any`, strict function types |
+| `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` | `true` | Catch missing returns, accidental `switch` fall-through, silent method overrides and typos in property names |
+| Angular `strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers` | `true` | Templates are type-checked like TypeScript code |
+| Size budgets | Warning above 500 kB for the initial bundle and 8 kB per component stylesheet, error above 4 MB and 16 kB | Keep the site fast to load |
+| `.editorconfig` | UTF-8, 2 spaces, single quotes in `.ts`, final newline, no trailing spaces | One style across editors |
+
+No compiler rule is disabled, and the code contains no `@ts-ignore` or `@ts-expect-error`.
+
+### Frontend: exceptions we chose
+
+| Exception | Where | Reason |
+| :--- | :--- | :--- |
+| The warning budget per component stylesheet is **8 kB** instead of Angular's default 4 kB. The error budget stays at 16 kB. | `fov-angular/angular.json` | Routes are now loaded on demand, so a page's styles are only downloaded with that page. First-load time is protected by the 500 kB initial bundle budget, which is met (339 kB). This exception removed 6 build warnings without changing the code: the 6 stylesheets between 4 and 8 kB are now accepted. |
+
+### Accessibility
+
+The audit (`npm run test:a11y`) checks every axe rule tagged WCAG 2.0, 2.1 and 2.2, levels A and AA (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`). No rule is disabled. It covers 25 scenarios in light and dark themes, on desktop and mobile. On every push to `main`, the GitHub Accessibility Scanner also checks 5 pages of a local build with its default rules, and opens an issue for each problem it finds.
+
+### Tests and coverage
+
+The targets are 80% of lines over the backend and over the frontend, and 90% on the critical path. They are justified in the [Testing Policy](./testing_policy.md#3-coverage-targets).
+
+### Dependencies
+
+- **Dependabot** checks the backend and frontend npm dependencies every month, and opens Pull Requests into the `bump-dependencies` branch.
+- **Dependency-Track** receives a CycloneDX SBOM of each workspace whenever a `package.json` or lockfile changes, plus once a week.
+
+### Commit messages
+
+A commit lint runs on every push. It checks that the last 10 commit messages contain one of the allowed prefixes (`ADD`, `FIX`, `RM`, `DOCS`, `REFACT`, `TEST`, `MERGE`, `UPDATE`, `FEAT`). See the [Contribution Guidelines](./contributing.md#commit-message-format).
+
+### OBS fork: formatting
+
+FOV code follows the fork's `.clang-format`, inherited from OBS Studio, with clang-format 19, the version OBS Studio requires.
+
+### OBS fork: cppcheck
+
+cppcheck runs on every push and Pull Request, after the Linux build, through `.github/scripts/FOV/run_cppcheck.sh`. It uses the build's `compile_commands.json`, enables all checks (`--enable=all --check-level=exhaustive`), and reports only on the C and C++ files changed by the last commit, outside `deps/`.
+
+- **Blocking:** the job fails if a changed file has a finding of severity `error` or `warning`.
+- **Not blocking:** style, performance and portability findings are shown as annotations by `cppcheck_publisher.sh`, but do not fail the job (debt item [D10](#3-technical-debt-log)).
+
+The following checks are suppressed:
+
+| Suppressed check | Reason |
+| :--- | :--- |
+| `missingIncludeSystem`, `missingInclude` | cppcheck analyses each file without the system, Qt and OBS headers. Without this, every file reports unresolved includes, which hides the real findings. |
+| `unusedFunction` | OBS calls plugin functions through exported symbols and callback pointers (`obs_module_load`, output callbacks). cppcheck cannot see these calls and reports them as unused. |
+| `preprocessorErrorDirective` | OBS headers contain `#error` branches for platforms and configurations we do not build. cppcheck evaluates them anyway. |
+| `unknownMacro` | OBS and Qt code use macros defined in headers that cppcheck does not load (see the first row). On such a macro, cppcheck stops analysing the file and reports a configuration problem instead of findings. |
+| `internalAstError` | An error inside cppcheck itself, when it fails to parse a construct. It says nothing about our code, and would fail the job because of a tool bug. |
+| `invalidUtf8` | Reports bytes that are not valid UTF-8 in a source file. This concerns the file's encoding, not a defect in the code. |
+| `unmatchedSuppression`, `checkersReport` | Messages about the analysis itself (an unused suppression, the list of active checkers), not findings in the code. |
+
+### OBS fork: CodeChecker
+
+CodeChecker (clang-tidy and the Clang static analyzer) runs on pushes and Pull Requests to `dev` and `master`. Its results go to the GitHub Security tab. It skips `deps/`, Qt and system headers, because that is third-party code we do not change.
+
+---
+
+## 3. Technical Debt Log
+
+Costs are rough estimates in person-days for one team member.
+
+| # | Debt | Why it matters | Why it is not fixed yet | Estimated cost |
+| :--- | :--- | :--- | :--- | :--- |
+| D1 | **Player stylesheet over budget**: `fov-player.component.scss` compiles to 13.16 kB against the 8 kB warning budget (1 build warning). The bundle size problem was solved on December 10 by lazy-loading the routes (initial bundle from 1.25 MB to 339 kB). The 6 stylesheets between 4 and 8 kB are accepted by the [exception](#frontend-exceptions-we-chose). | Heavier stream page, and a permanent warning makes new ones easier to miss | It stays below the 16 kB error budget, and it is only downloaded with the stream page. | About 0.5 day: split or lighten the player styles |
+| D2 | **No linter on the frontend** (Angular) | Style and some bug patterns are not checked: unused imports, `any`, template best practices | The strict compiler already catches type errors. Adding `angular-eslint` will raise many issues in existing code that must then be fixed. | 1 to 2 days |
+| D3 | **Vulnerable npm packages**: 56 findings. Backend: 26 moderate. Frontend: 1 critical, 8 high, 20 moderate, 1 low. 53 Dependabot alerts on `main` on Nov 26 (not read since, see [Where we measure](#where-we-measure)). | Known vulnerabilities in the dependency tree | `npm audit fix` was applied on December 10. What remains needs breaking or manual updates: 21 backend findings need a major Jest or ESLint update (D5); the frontend critical one (`piscina`) and 4 high ones come through `@angular/build` (D4); 3 high ones (`socket.io-client`, `engine.io-client`, `ws`) need a manual update of `socket.io-client`; `tar` has a non-breaking fix that `npm audit fix` did not apply. | 0.5 day for `socket.io-client` and `tar`, then D4 and D5 |
+| D4 | **Angular 20 to 22 update blocked**: Dependabot PRs [#221](https://github.com/Flexible-Output-View/web-fov/pull/221) and #224 to #230 fail `npm ci` | Angular 20 stops receiving fixes. Several frontend vulnerabilities depend on it. | Dependabot updates the Angular packages one at a time, which cannot install. It needs one manual `ng update` of all packages together, then a full test pass. | 1 to 2 days |
+| D5 | **ESLint 8 is end-of-life**: the update to ESLint 10 (PR [#222](https://github.com/Flexible-Output-View/web-fov/pull/222)) fails | No more fixes for the linter | ESLint 9 and later need the new "flat" configuration format, so the configuration must be rewritten. | 0.5 day |
+| D6 | **Coverage targets not met nor enforced**: backend 79.5% in a local run (target 80%; 76.75% on Codecov), backend critical path 81.3% (target 90%). The frontend meets its targets since December 10: 98.1% overall and 99.3% on the critical path. | The critical path is less protected than we decided | Tests were written for features and bugs first. `chatSocket.js` (0%) and `mediaServer.mjs` hold most of the gap. See the [Testing Policy](./testing_policy.md#current-figures). | 3 to 5 days, plus 0.5 day for blocking CI thresholds |
+| D7 | **`fov-player.component.ts` is 2,116 lines**: one component loads tracks, syncs them, recovers from errors, and handles layout and audio | Hard to review and to change safely | It is the heart of the product and works. Splitting it into services was risky without better test coverage first (D6). That prerequisite is now met for this file: 99.63% of its lines are covered in a local run since December 10. | 3 to 5 days |
+| D8 | **3 review findings on SRT registration not addressed** (`mediaServer.mjs`, reported by CodeRabbit on PR #212): a single-word SRT host name is always replaced by `127.0.0.1`; the readiness check only verifies that the UDP port is taken, not that our FFmpeg process took it; a failed registration can delete the state of a newer registration of the same stream | Rare, but they can break stream ingest, which is on the critical path | They appear only in unusual setups (custom host names, port conflicts, two registrations at the same time) that we have not met. | 1 day |
+| D9 | **OBS fork formatting not checked in CI**: 0 clang-format differences in FOV files since December 10, but nothing prevents new ones | The style drifts: 6 differences in October, 8 on December 10 before the fix | No FOV workflow runs the upstream format check. | 0.5 day |
+| D10 | **cppcheck only blocks `error` and `warning` findings**: style and performance findings never fail the job, and only files changed by the last commit are checked. 2 style findings remain: `useStlAlgorithm` on the two loops of `getTrackedAudioSources` and `getTrackedVideoSources` (`FOVSystem.cpp`, lines 865 and 880). The 4 others were fixed on December 10. | Style and performance findings, like the 4 fixed on December 10, can be merged without anyone noticing | The CI also checks the upstream OBS files we change, and they carry their own style findings. Blocking on every severity would fail on code we do not own. | 0.5 day: replace the 2 loops with `std::transform`, then block every severity on FOV files only |
+| D11 | **No branch protection on `dev` and `main`** | A red pipeline does not technically block a merge. It relies on the team rule (see [Broken Changes Stopped by the Pipeline](./docs-web/pipeline_catches.md)). | Never set up. | 1 hour |
+| D12 | **Commit lint is loose and inconsistent**: the pattern is not anchored, so a message passes if it contains a prefix anywhere. The allowed prefixes differ between `web-fov` (`DOCS`, `FEAT`), `obs-studio-fov` (`DOC`, no `FEAT`) and the Contribution Guidelines (`DOC`, no `FEAT`). | Commit history is harder to read and filter | Low impact so far. | 1 hour |
+| D13 | **4 unneeded `eslint-disable` comments**: 3 in tests already covered by the `_` exception, and 1 in `index.js` that renaming `next` to `_next` would remove | Exceptions that hide nothing make real ones harder to spot | Found during this measurement. | 15 minutes |
+| D14 | **The end-to-end test does not open the stream in a browser** | Playback, the most fragile part of the product, is only covered by unit tests and manual checks | It needs a browser with real media decoding in CI. See the [Testing Policy](./testing_policy.md#known-gap). | 2 to 3 days |
+| D15 | **No logging library in the backend**: logs are `console.log` calls | No log levels or structured logs to search in production | Docker collects standard output, which is enough at our scale. | 1 day |
+| D16 | **Dependency-Track only sees npm packages**: not the OS packages of the Docker images, nor `demo-publisher` | Vulnerabilities in the images (FFmpeg, Node.js, nginx) are not tracked | Needs a separate image SBOM (for example with `syft`) in the build workflow. | 1 day |
+| D17 | **`web-fov` CI actions run on Node.js 20**, which GitHub has deprecated (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`) | The workflows will break when GitHub removes Node.js 20 | GitHub currently forces them onto Node.js 24 with a warning, so nothing fails yet. | 1 hour |
+| D18 | **Outdated backend documentation**: some backend pages still mention MySQL and an early project state, while the backend uses PostgreSQL | New contributors can be misled | The [Testing Policy](./testing_policy.md) and recent pages take precedence, and the older pages were partly realigned in December. | 0.5 day |
+
+### Priorities
+
+1. **Security first:** D3 and D4, then D5. They are known vulnerabilities and unsupported tools.
+2. **Critical path:** D8, D6 and D14 protect stream ingest and playback.
+3. **Cheap safeguards:** D9, D10, D11, D12, D13 and D17 take less than a day in total and stop the measures from drifting again.
+4. **When feature work allows:** D1, D2, D7, D15, D16 and D18. D7 can now start, since the player is covered by tests.
