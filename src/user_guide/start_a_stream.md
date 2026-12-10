@@ -41,11 +41,11 @@ Follow these steps to configure your broadcast:
 ### 2. Enter Target Parameters
 
 Populate your connection details:
-- **Server URL:** Enter your target platform API endpoint. Use `https://api.fovapp.live` for the public service, or enter your custom backend API URL if self-hosting (see [Developer Documentation](../developer_docs.md)).
+- **Server URL:** Enter your target platform API endpoint. Use `https://fovapp.live/api` for the public service, or enter your custom backend API URL if self-hosting (see [Developer Documentation](../developer_docs.md)).
 
 - **Stream Key:** Insert your stream key (see the [Prepare FOV](./prepare-fov.md) guide for details on how to obtain it).
 
-![Stream Key Setup](image-1.png)
+![Stream Key Setup](image-16.png)
 
 ### 3. Build Your Scene
 Add your video and audio sources (game capture, webcam, microphone, desktop audio) to your active scene just as you would in standard OBS.

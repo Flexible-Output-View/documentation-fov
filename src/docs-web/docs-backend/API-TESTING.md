@@ -8,7 +8,7 @@ Quick reference for testing the FOV Backend API endpoints.
 
 ```
 Development:  http://localhost:4000
-Production:   https://api.yourdomain.com
+Production:   https://api.yourdomain.com or https://yourdomain.com/api
 ```
 
 ---
