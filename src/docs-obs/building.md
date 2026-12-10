@@ -103,7 +103,7 @@ FOV offers the following build options:
 
 | Option | Location | Description |
 | :--- | :--- | :--- |
-| `ENABLE_FOV_DEBUG_SRT` | `CMakeLists.txt:24` | Enable SRT stream debugging for flexible-output-view. |
-| `FOV_INTEGRATION_TEST` | `CMakeLists.txt:25` | Build FOV as an integration test. The plugin will set up a scene with video and audio sources and start a stream to a locally deployed fov-web instance. |
-| `FOV_INTEGRATION_TEST_KEY` | `CMakeLists.txt:26` | Configures the stream key used for the FOV integration test (default: `IntegrationTestKey`). |
-| `FOV_INTEGRATION_TEST_SERVER` | `CMakeLists.txt:27` | Configures the API Url for the FOV integration test (default: `http://localhost:4000`). |
+| `ENABLE_FOV_DEBUG_SRT` | `CMakeLists.txt:25` | Enable SRT stream debugging for flexible-output-view. |
+| `FOV_INTEGRATION_TEST` | `CMakeLists.txt:26` | Build FOV as an integration test. The plugin will set up a scene with video and audio sources and start a stream to a locally deployed fov-web instance. |
+| `FOV_INTEGRATION_TEST_KEY` | `CMakeLists.txt:27` | Configures the stream key used for the FOV integration test (default: `IntegrationTestKey`). |
+| `FOV_INTEGRATION_TEST_SERVER` | `CMakeLists.txt:28` | Configures the API URL for the FOV integration test. Always set it: the CMake default is not a valid URL. The URL must end with `/api`, because the plugin appends `/ffmpeg/register` and `/ffmpeg/stop` to it. For a local web-fov started with Docker Compose, use `-DFOV_INTEGRATION_TEST_SERVER=http://localhost:4200/api`. The CI reads it from the `FOV_INTEGRATION_TEST_SERVER` repository variable. |
