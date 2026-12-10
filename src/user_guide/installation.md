@@ -4,6 +4,9 @@ We provide pre-built packages for **Windows (x64)**, **macOS (ARM)**, and **Linu
 
 You can download all official versions from the [obs-studio-fov GitHub Releases page](https://github.com/Flexible-Output-View/obs-studio-fov/releases).
 
+> [!NOTE]
+> **For developers:** to host the FOV web platform yourself, see the [Deployment Guide](../docs-web/deploy_aio.md). To build the FOV software from source, see [Building FOV Software](../docs-obs/building.md). To run the automated tests, see [Running the Tests](../docs-web/running_tests.md).
+
 ---
 
 ## Linux (x64)

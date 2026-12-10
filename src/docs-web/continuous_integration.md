@@ -54,7 +54,7 @@ Executes the full Angular frontend test suite using Headless Chrome with code co
 - **Runner:** GitHub-hosted (`ubuntu-latest`).
 - **Results:** Reports test outcomes, uploads coverage reports to Codecov and artifacts.
 
-The regressions these tests catch are documented in [Regressions Caught by Tests](./regressions.md).
+The regressions these tests catch are documented in [Regressions Caught by Tests](./regressions.md). A case where the pipeline stopped a broken change before it reached `dev` is documented in [Broken Changes Stopped by the Pipeline](./pipeline_catches.md).
 
 ---
 

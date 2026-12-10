@@ -4,6 +4,8 @@
 
 This page explains how the FOV team tests its software: what we protect first, which kind of test goes where, what stays manual, the coverage we aim for, and the conventions every contributor follows.
 
+To run the tests on your machine, see [Running the Tests](./docs-web/running_tests.md).
+
 It applies to the three repositories described in the [Contribution Guidelines](./contributing.md). Most automated tests live in `web-fov`. The OBS fork (`obs-studio-fov`) is covered by the end-to-end test and static analysis (see [the OBS fork](#the-obs-fork-obs-studio-fov)).
 
 ---

@@ -243,6 +243,7 @@ To run the application directly on your host operating system (without Docker):
 
 * **Backend Setup:** Refer to the [backend documentation](./docs-backend/DEPLOYMENT.md) for configuring a native Node.js and FFmpeg environment.
 * **Frontend Setup:** Refer to the [frontend documentation](./docs-frontend/DEPLOYMENT.md) for running the Angular application natively via Node.js and the Angular CLI.
+* **Running the Tests:** See [Running the Tests](./running_tests.md) for the backend and frontend test suites.
 
 ---
 
