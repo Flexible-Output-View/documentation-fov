@@ -12,6 +12,9 @@ Welcome to the FOV Developer Documentation! This section provides comprehensive 
 * **[Code Quality Measurements](./code_quality.md)**
   Quality measured at the start and at the end, the rules we apply, and our technical debt.
 
+* **[Resilience](./resilience.md)**
+  How FOV behaves when something breaks: anticipated failures, dependency outages, scenarios we ran on purpose, and logs.
+
 * **[FOV Web Documentation](./docs-web/index.html)**
   Technical specifications, architecture, and deployment procedures for the Angular frontend and Node.js backend infrastructure.
   * [Frontend Documentation](./docs-web/docs-frontend/index.html)
