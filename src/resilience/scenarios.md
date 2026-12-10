@@ -1,0 +1,123 @@
+# Resilience Scenarios
+
+> **Last Updated:** December 10, 2026
+
+We broke FOV on purpose in 2 scenarios. For each one, we wrote down what we expected before running it, then recorded what actually happened.
+
+| # | Scenario | Type | Result |
+| :--- | :--- | :--- | :--- |
+| R1 | [Malformed requests to the API and to the stream registration](#r1-malformed-input) | Malformed input | ✅ As expected, but a password ends up in the logs |
+| R2 | [PostgreSQL stops during a live stream](#r2-postgresql-stops-during-a-live-stream) | Service cut off | ❌ The whole backend falls over |
+
+## Test setup
+
+- **Date:** December 10, 2026. Times are in UTC.
+- **Code:** `web-fov` `dev`, commit `7c35132`. At that commit, the ingest routes were `/ffmpeg/...` and the backend answered directly on port 4000. Later that day, PR [#219](https://github.com/Flexible-Output-View/web-fov/pull/219) moved them to `/api/ffmpeg/...` and put an `nginx` reverse proxy in front, on port 4200. The results below are unchanged by this, and the commands [at the end of this page](#how-to-run-the-scenarios-again) use the current routes.
+- **Stack:** the full Docker stack (PostgreSQL, backend, frontend) on a developer machine, started with `docker-compose.yml`, the production layout. R2 was also run with `docker-compose.dev.yml`, the development server layout.
+- **Live stream:** the `demo` service of the stack. It logs in as a demo streamer and sends 2 video and 2 audio tracks over SRT, like FOV Software does.
+- **Secrets:** a separate `.env` with test values only.
+- **Tools:** `curl` for requests, `docker stop` and `docker start` to cut a service.
+
+How to run them again is described [at the end of this page](#how-to-run-the-scenarios-again).
+
+---
+
+## R1. Malformed input
+
+**Goal.** Check that bad requests are refused without breaking anything, on the website API and on the registration endpoint used by FOV Software.
+
+**Expected.** Each request is refused with a 4xx code and a readable message. The backend keeps running. Logs say what was refused.
+
+**What happened:**
+
+| Request | Expected | Actual |
+| :--- | :--- | :--- |
+| `POST /api/auth/register` with broken JSON (`{"username": "bob", `) | 400 | ✅ `400 {"error":"Expected double-quoted property name in JSON at position 20 ..."}` |
+| `POST /api/auth/register` with wrong types (`username: 42`, `email: ["x"]`, `password: null`) | 400 with a message per field | ✅ 400, with one message each for `username`, `email` and `password` |
+| `POST /api/auth/login` with an empty object | 400 | ✅ `400 {"errors":{"login":"Username or email is required","password":"Password is required"}}` |
+| `POST /ffmpeg/register` with broken JSON | 400 | ✅ `400 {"error":"Unexpected end of JSON input"}` |
+| `POST /ffmpeg/register` with `tracks: -3`, then `tracks: "abc"` | 400 | ✅ `400 {"error":"Invalid 'video tracks' parameter."}` |
+| `POST /ffmpeg/register` with an unknown stream key | 401 | ✅ `401 {"error":"Invalid stream key"}` |
+| `POST /ffmpeg/register` with 500 video tracks and an unknown key | Refused | ✅ 401: the key is checked before anything is started |
+| `POST /api/auth/register` with a 7 MB body (the limit is 6 MB) | 413 | ✅ `413 {"error":"request entity too large"}` |
+| `GET /api/categories/1 OR 1=1` | 404 | ✅ `404 {"error":"Categorie not found"}`: the id is checked before it reaches the database |
+| `GET /api/hls/../../../etc/passwd` | No file served | ✅ 404 |
+| `GET /` after all of the above | 200 | ✅ 200: the backend kept running |
+
+**Unexpected:** the logs. When the JSON is malformed, the backend logs a 17-line stack trace and the raw body of the request. With a login request, the password is written in clear:
+
+```text
+backend-1  |   body: '{"login":"FOVDemo","password":"MySecretPassw0rd!",}',
+backend-1  | POST /api/auth/login 400 1.203 ms - 90
+```
+
+**Verdict.** ✅ The system behaved as expected. ❌ The logs leak passwords from malformed requests, and are noisy for simple client errors (debt item D21).
+
+---
+
+## R2. PostgreSQL stops during a live stream
+
+**Goal.** See what happens to the site and to a live stream when the database disappears, then comes back.
+
+**Expected.** Pages that need the database fail with an error. The live stream keeps playing, because video does not go through the database. Everything works again once the database is back.
+
+### Run 1: production layout
+
+| Time | Event |
+| :--- | :--- |
+| 15:37:53 | Before the cut: every endpoint answers 200, including the HLS playlist of the live stream |
+| 15:37:54 | `docker stop` on the database |
+| 15:37:59 (+5 s) | **No endpoint answers, not even the video.** The backend container is restarting (2 restarts). |
+| 15:38:24 (+30 s) | Still nothing. 7 restarts. |
+| 15:38:25 | `docker start` on the database |
+| 15:38:31 | The API answers again: 38 seconds after the cut, 6 seconds after the database |
+| 15:38:56 | The stream exists again, but with 0 tracks: the live stream has ended |
+| about 15:39:30 | The stream is back with its 4 tracks, because the demo service registered it again by itself |
+
+Backend logs, relevant lines only:
+
+```text
+💥 Uncaught exception: error: terminating connection due to administrator command
+⏳ uncaughtException received, gracefully shutting down ffmpeg processes...
+   Stopping stream u1...
+✅ All ffmpeg processes stopped
+Unable to start backend: Error: getaddrinfo ENOTFOUND fov-db     (6 times, one per restart)
+✅ Connected to BDD
+🚀 Server listening on http://localhost:4000
+```
+
+**Why.** The database driver keeps idle connections open. When PostgreSQL closes them, the driver reports an error that nothing in our code listens for (`pool.on('error')` is missing in `backend/src/db.js`). Node.js turns it into an uncaught exception, and the backend shuts down. The startup check then fails until the database is back, and Docker keeps restarting the backend.
+
+### Run 2: development server layout
+
+The development server runs `docker-compose.yml` with `docker-compose.dev.yml`, which puts the HLS folder in memory (`tmpfs`).
+
+| Time | Event |
+| :--- | :--- |
+| 15:34:52 | `docker stop` on the database. The backend crashes the same way as in run 1. |
+| 15:34:55 | On restart, the backend fails **before** even trying the database: `Error: EACCES: permission denied, mkdir '/var/media/hls'` |
+| 15:36:12 | `docker start` on the database. It is healthy a few seconds later. |
+| 15:36:57 | The backend is still failing (10 restarts). The API stays down until someone recreates the container. |
+
+**Why.** We reproduced it alone. When Docker creates the container, the `tmpfs` mount is writable by everyone (`drwxrwxrwt root`). When Docker **restarts** the same container, the mount comes back as `drwxr-xr-x root`. The backend runs as the `node` user, so it can no longer create its folder.
+
+**Verdict.** ❌ The backend falls over instead of degrading, and every live stream ends (debt item D19). ❌ On the development server, it cannot even restart (debt item D20). ✅ With the production layout, it does come back by itself, 6 seconds after the database.
+
+---
+
+## How to run the scenarios again
+
+From a copy of `web-fov` `dev`, with a `.env` that uses test values only. Since PR #219, everything goes through the `nginx` service on port 4200:
+
+```bash
+docker compose -f docker-compose.yml up -d --build           # production layout
+# docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build   # development server layout
+curl -s localhost:4200/api/streams/available                 # wait until the demo stream has 4 tracks
+```
+
+| Scenario | Commands |
+| :--- | :--- |
+| R1 | `curl -X POST localhost:4200/api/auth/register -H 'Content-Type: application/json' --data '{"username": "bob", '` and the other requests of the R1 table, with `/api/ffmpeg/register` instead of `/ffmpeg/register`. Then `docker compose logs backend`. |
+| R2 | `docker stop <project>-fov-db-1`, query `localhost:4200/api/categories` for a minute, then `docker start <project>-fov-db-1` |
+
+Stop everything with `docker compose down -v`. The `-v` option also deletes the test database.

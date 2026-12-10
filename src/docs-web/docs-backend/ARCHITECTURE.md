@@ -87,13 +87,14 @@ Encoder → SRT Server → FFmpeg → Segmentation → HLS Segments → CDN/Clie
 (OBS)     (Port 9999) (Transcode) (/media/hls/) (.m3u8, .ts files)
 ```
 
-### Connection Management: **mysql2/promise Pool**
+### Connection Management: **`pg` Pool (PostgreSQL)**
 
 **Why Pooling?**
 - Reuses connections, reduces overhead
 - Prevents "too many connections" errors
-- Auto-reconnection on failure
-- Default: 5 connections (configurable)
+- Default: 5 connections
+
+If PostgreSQL closes the connections while the backend is running, the backend currently crashes and Docker restarts it. See [When a Dependency Goes Down](../../resilience/dependency_failures.md) and debt item D19 in [Code Quality Measurements](../../code_quality.md#3-technical-debt-log).
 
 ---
 

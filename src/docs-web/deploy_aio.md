@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> **Last Updated:** November 13, 2026
+> **Last Updated:** December 10, 2026
 
 This guide outlines how to deploy the web application stack using your preferred architecture. Choose the method that best fits your environment, whether you prefer building from source, utilizing pre-built container images via GitHub Packages (GHCR), or running natively without Docker.
 
@@ -8,7 +8,7 @@ This guide outlines how to deploy the web application stack using your preferred
 
 ## Choose Your Deployment Approach
 
-1. **[Docker Compose (Recommended)](#method-1-docker-compose-deployment):** The easiest way to run the entire multi-container stack. Ideal for most homelabbers and standard deployments.
+1. **[Docker Compose (Recommended)](#method-1-docker-compose-deployment):** The easiest way to run the full multi-container stack (`backend`, `frontend`, `nginx`, `fov-db`, and `demo`). Ideal for most homelabbers and standard deployments.
 2. **[Standalone Docker CLI](#method-2-standalone-docker-cli-deployment):** Run individual `docker run` commands within a custom network. Best for users who want granular control over each container without Compose.
 3. **[Native / Bare Metal](#method-3-native--bare-metal-deployment):** Run the application directly on your host machine's OS without containerization.
 
@@ -26,7 +26,7 @@ Before you begin, ensure your host machine is prepared:
 
 ## Method 1: Docker Compose Deployment
 
-This method uses Docker Compose to spin up the Database, Backend, and Frontend simultaneously.
+This method uses Docker Compose to spin up the Database (`fov-db`), Backend (`backend`), Angular Frontend (`frontend`), Reverse Proxy (`nginx`), and Demo Stream Publisher (`demo`) simultaneously.
 
 ### Option A: Build from Source (Local Repository)
 
@@ -58,7 +58,7 @@ docker compose up -d --build
 
 ### Option B: Use Pre-Built Images (GHCR)
 
-Use this option for a faster deployment using stable, pre-built images. Because you are not cloning the repository, you will need to create your own `docker-compose.yml` file.
+Use this option for a faster deployment using pre-built images where available. Because you are not cloning the repository, ensure you have `docker-compose.yml`, `nginx.conf.template`, and `fovwebdb.sql` in your working directory.
 
 1. **Create your environment file:**
 Create an `.env` file in your directory and populate it with the required variables (see [Reference](#environment-variables-reference)).
@@ -69,7 +69,69 @@ mkdir -p ./backend/media/hls
 chmod -R 777 ./backend/media
 ```
 
-3. **Create the Docker Compose file:**
+3. **Create the Nginx template (`nginx.conf.template`):**
+Save the following configuration to `nginx.conf.template` so the `nginx` container can route web traffic, `/api`, and `/socket.io/`:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+# Preserve HTTPS from an upstream TLS terminator; fall back to the inner connection scheme.
+map $http_x_forwarded_proto $forwarded_proto {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    client_max_body_size 10M;
+
+    # Socket.IO (WebSocket + HTTP long-polling fallback)
+    location /socket.io/ {
+        proxy_pass http://backend:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+
+    # Backend API & HLS media routes
+    location /api {
+        proxy_pass http://backend:4000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    }
+
+    # Angular SPA static bundle (served by the frontend container)
+    location / {
+        proxy_pass http://frontend:4200;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    }
+}
+```
+
+4. **Create the Docker Compose file:**
 Create a file named `docker-compose.yml` and paste the following configuration:
 
 ```yaml
@@ -80,7 +142,6 @@ services:
     volumes:
       - ./backend/media:/var/media:z
     ports:
-      - "4000:4000" # API
       - "9999-10010:9999-10010"
       - "9999-10010:9999-10010/udp" # SRT
     networks:
@@ -89,7 +150,6 @@ services:
     depends_on:
       fov-db:
         condition: service_healthy
-
     environment:
       - PORT=4000
       - DB_HOST=fov-db
@@ -101,7 +161,6 @@ services:
       - FFMPEG_PATH=/usr/bin/ffmpeg
       - MEDIA_ROOT=/var/media
       - SRT_URL=${SRT_URL}
-      - API_HOSTNAME=${API_URL}
       - TWITCH_ID=${TWITCH_ID}
       - TWITCH_SECRET=${TWITCH_SECRET}
       - JWT_SECRET=${JWT_SECRET}
@@ -113,32 +172,51 @@ services:
     depends_on:
       backend:
         condition: service_started
-    ports:
-      - "4200:80"
     networks:
       - frontend
-    environment:
-      - API_URL=http://backend:4000
 
   fov-db:
     image: postgres:18-bookworm
     restart: unless-stopped
     volumes:
       - fov-db:/var/lib/postgresql
-      - ./fovwebdb.sql:/docker-entrypoint-initdb.d/init.sql:z  # NOTE: Ensure you provide the initial sql file, or remove this mount if handling the database separately.
+      - ./fovwebdb.sql:/docker-entrypoint-initdb.d/init.sql:z
     networks:
       - backend
-
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U root -d fovwebdb" ]
       interval: 10s
       timeout: 5s
       retries: 10
-
     environment:
       POSTGRES_DB: fovwebdb
       POSTGRES_USER: root
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+  demo:
+    build: ./demo-publisher
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - backend
+    environment:
+      API_URL: http://backend:4000
+      SRT_URL: srt://backend:9999?mode=caller&latency=4000000&rcvbuf=134217728&sndbuf=134217728&peerlatency=4000000&tlpktdrop=0&nakreport=1
+
+  nginx:
+    image: nginx:1.31.10-alpine
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "4200:80"
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,z
+    networks:
+      - frontend
 
 networks:
   frontend:
@@ -149,8 +227,9 @@ volumes:
   fov-db:
 ```
 
-4. **[Download the initial database sql file](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)** and save it to `fovwebdb.sql` in the same directory as your docker compose.
-5. **Pull images and start the stack:**
+5. **[Download the initial database sql file](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)** and save it to `fovwebdb.sql` in the same directory as your `docker-compose.yml`.
+
+6. **Pull images and start the stack:**
 
 ```bash
 docker compose pull
@@ -159,15 +238,15 @@ docker compose up -d
 
 ### Local Endpoints Overview
 
-Once the stack is running on default settings, your services are available at:
+Once the stack is running on default settings, traffic is exposed via `nginx` on port `4200` and SRT ports on `9999-10010`:
 
-* **Frontend Web App:** `http://localhost:4200`
-* **API Backend:** `http://localhost:4000`
-* **Stream Ingest (SRT):** Ports `9999-10010` (TCP/UDP)
-* **Database:** `localhost:5432`
+- **Frontend Web App:** `http://localhost:4200`
+- **Backend API & Socket.IO:** `http://localhost:4200/api` and `http://localhost:4200/socket.io/` (proxied by `nginx` to `backend:4000`)
+- **Stream Ingest (SRT):** Ports `9999-10010` (TCP/UDP)
+- **Database (`fov-db`):** Internal to the `backend` Docker network by default (not bound to a host port unless overridden)
 
 > [!WARNING]
-> Default configurations bind services directly to your host machine. This is **not** recommended for public-facing production environments. See the Production Guide below.
+> Default configurations bind `nginx` (`4200`) and SRT ingest (`9999-10010`) directly to your host machine. This is **not** recommended for public-facing production environments. See the Production Guide below.
 
 ---
 
@@ -182,7 +261,7 @@ docker network create fov-network
 ```
 
 **2. Deploy the Database:**
-*If using pre-built images, please [**download the initial database sql file**](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)*
+*If using pre-built images, please **[download the initial database sql file*](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)**
 
 ```bash
 docker run -d \
@@ -197,13 +276,11 @@ docker run -d \
 ```
 
 **3. Deploy the Backend:**
-*If using pre-built images, replace `fov-backend` with `ghcr.io/flexible-output-view/fov-backend:main` in the command below.*
 
 ```bash
 docker run -d \
   --name backend \
   --network fov-network \
-  -p 4000:4000 \
   -p 9999-10010:9999-10010 \
   -p 9999-10010:9999-10010/udp \
   -v $(pwd)/backend/media:/var/media \
@@ -213,26 +290,33 @@ docker run -d \
   -e DB_USER=root \
   -e DB_PASSWORD=your_secure_db_password_here \
   -e DB_NAME=fovwebdb \
-  -e FFMPEG_PATH=/usr/local/bin/ffmpeg \
+  -e FFMPEG_PATH=/usr/bin/ffmpeg \
   -e MEDIA_ROOT=/var/media \
   -e SRT_PORT=9999 \
-  -e SRT_URL=localhost \
-  -e API_HOSTNAME=http://localhost:4000/api \
+  -e SRT_URL=127.0.0.1 \
   -e JWT_SECRET=your_jwt_secret_here \
   -e JWT_EXPIRES_IN=7d \
   fov-backend
 ```
 
 **4. Deploy the Frontend:**
-*If using pre-built images, replace `fov-frontend` with `ghcr.io/flexible-output-view/fov-frontend:main` in the command below.*
 
 ```bash
 docker run -d \
   --name frontend \
   --network fov-network \
-  -p 4200:80 \
-  -e API_URL=http://backend:4000 \
   fov-frontend
+```
+
+**5. Deploy Nginx Reverse Proxy:**
+
+```bash
+docker run -d \
+  --name nginx \
+  --network fov-network \
+  -p 4200:80 \
+  -v $(pwd)/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro \
+  nginx:1.31.10-alpine
 ```
 
 ---
@@ -249,7 +333,7 @@ To run the application directly on your host operating system (without Docker):
 
 ## Production Deployment (Nginx Proxy Manager)
 
-For production environments, the application stack should sit behind a reverse proxy like **Nginx Proxy Manager (NPM)**. This secures traffic over standard HTTP/HTTPS ports (`80`/`443`) and safely hides internal database and API ports from the public internet.
+For production environments, the application stack can sit behind an external reverse proxy like **Nginx Proxy Manager (NPM)**. This secures traffic over standard HTTP/HTTPS ports (`80`/`443`) and safely hides internal ports from the public internet.
 
 > [!IMPORTANT] Hardware & Bandwidth Considerations
 > **High Network Bandwidth:** Ingesting live video feeds and serving HLS chunks consumes massive inbound and outbound data.
@@ -288,19 +372,18 @@ networks:
 ```
 
 **3. Use the Production Override File (`docker-compose.prod.yml`):**
-The docker-compose.prod.yml file restricts public ports to loopback/SRT streams and joins the nginx-proxy-network. You can customize it to your needs:
+Override ports and attach `nginx` (or `backend`/`frontend` as needed) to `nginx-proxy-network`:
 
 ```yaml
 services:
   backend:
     ports: !override
-      - "127.0.0.1:4001:4000"
       - "0.0.0.0:9999-10010:9999-10010"
       - "0.0.0.0:9999-10010:9999-10010/udp"
     networks:
       - nginx-proxy-network
 
-  frontend:
+  nginx:
     ports: !override
       - "127.0.0.1:4201:80"
     networks:
@@ -323,12 +406,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
 **5. Configure Proxy Hosts in NPM:**
-Log into NPM (port `81`) and map your domains to the internal Docker containers:
+Log into NPM (port `81`) and forward your domain to the `nginx` container on port `80` (or `frontend` on port `4200` / `backend` on port `4000` if routing directly without the inner `nginx` container) with Force SSL enabled.
 
-* **Frontend Host:** Forward to container `frontend` on port `80` (Enable Force SSL).
-* **Backend API Host:** Forward to container `backend` on port `4000` (Enable Force SSL).
-
-*(Note: Stream ingestion ports `9999-10010` bypass the proxy and remain publicly accessible for your SRT streaming sources).*
+(Note: Stream ingestion ports `9999-10010` bypass the proxy and remain publicly accessible for your SRT streaming sources).
 
 ---
 
@@ -336,49 +416,51 @@ Log into NPM (port `81`) and map your domains to the internal Docker containers:
 
 ### Environment Variables Reference
 
-These core variables must be defined in your `.env` file for the application to run.
+These variables are defined in `.env` and referenced across the stack:
 
 | Variable | Description | Default / Example |
 | --- | --- | --- |
-| `DB_PASSWORD` | Secure root password for PostgreSQL. | `your_secure_db_password_here` |
-| `SRT_URL` | Hostname or IP for SRT video streaming endpoints. | `localhost` |
-| `API_URL` | Publicly accessible URL pointing to the backend API. | `http://localhost:4000/api` |
+| `DB_PASSWORD` | Secure root password for PostgreSQL (`POSTGRES_PASSWORD` / `DB_PASSWORD`). | `your_secure_db_password_here` |
+| `SRT_URL` | Endpoint hostname or IP for SRT video streaming endpoints. | `127.0.0.1` |
+| `API_URL` | Public API URL exposed through Nginx (e.g., `http://localhost:4200/api` or `[https://your-domain.com/api](https://your-domain.com/api)`). | `http://localhost:4200/api` |
 | `JWT_SECRET` | Secret key for generating JSON Web Tokens. | `your_jwt_secret_here` |
 | `JWT_EXPIRES_IN` | Token expiration timeframe. | `7d` |
-| `TWITCH_ID` | *(Deprecated soon)* Twitch API client ID. | `your_twitch_id_here` |
-| `TWITCH_SECRET` | *(Deprecated soon)* Twitch API client secret. | `your_twitch_secret_here` |
-| `FFMPEG_PATH` | **Optionnal** Path to an SRT-enabled FFmpeg binary | `ffmpeg` or `/usr/bin/ffmpeg` or use `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` on macOS |
+| `TWITCH_ID` | Twitch API public client ID. | `your_twitch_client_id_here` |
+| `TWITCH_SECRET` | Twitch API private client secret. | `your_twitch_client_secret_here` |
+| `FFMPEG_PATH` | Path to an SRT-enabled FFmpeg binary (`ffmpeg` on Linux; `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` on macOS). | `ffmpeg` |
 
 ### Docker Volumes & Storage
 
 | Volume / Mount | Target Container | Purpose |
 | --- | --- | --- |
-| `./backend/media:/var/media` | Backend | Stores persistent media assets and generated HLS video segments. |
-| `fov-db:/var/lib/postgresql` | Database | Named volume ensuring database records persist across restarts. |
-| `./fovwebdb.sql:/docker-entrypoint-initdb.d/init.sql` | Database | Seeds the schema and initial data on first-time initialization. |
+| `./backend/media:/var/media:z` | `backend` | Stores persistent media assets and generated HLS video segments. |
+| `fov-db:/var/lib/postgresql` | `fov-db` | Named volume ensuring database records persist across restarts. |
+| `./fovwebdb.sql:/docker-entrypoint-initdb.d/init.sql:z` | `fov-db` | Seeds the schema and initial data on first-time initialization. |
+| `./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,z` | `nginx` | Provides the Nginx reverse proxy configuration template for routing traffic. |
 
 ### Docker Networking
 
 | Network Name | Type | Purpose |
 | --- | --- | --- |
-| `frontend` | Bridge | Connects the frontend to the backend API for web traffic. |
-| `backend` | Internal Bridge | Completely isolates the database so it is exclusively reachable by the backend. |
-| `nginx-proxy-network` | External Bridge | Used to route traffic securely through an external reverse proxy (Production only). |
+| `frontend` | Bridge | Connects `backend`, `frontend`, and `nginx` for HTTP/API/Socket.IO/SPA traffic. |
+| `backend` | Internal Bridge | Isolates `fov-db` and connects `backend` and `demo` internally. |
+| `nginx-proxy-network` | External Bridge | Optional external network used to route traffic through an external reverse proxy. |
 
 ### Internal Container Variables (Hardcoded in Compose)
 
-For users modifying the architecture, these are the internal routing variables configured within the Docker Compose files.
+For users modifying the architecture, these are the internal variables configured within `docker-compose.yml`:
 
-| Variable | Target | Default Value | Description |
+| Variable | Target | Default / Configured Value | Description |
 | --- | --- | --- | --- |
-| `PORT` | Backend | `4000` | Internal port that the Node.js backend listens on. |
-| `DB_HOST` | Backend | `fov-db` | Internal Docker network hostname to reach the database. |
-| `DB_PORT` | Backend | `5432` | Port number for database communication. |
-| `DB_USER` | Backend | `root` | Database user profile name. |
-| `DB_NAME` | Backend | `fovwebdb` | Exact target database name. |
-| `SRT_PORT` | Backend | `9999` | Base port for stream ingest. *Scaling this dictates max streams.* |
-| `FFMPEG_PATH` | Backend | `/usr/local/bin/ffmpeg` | Absolute path inside the container where FFmpeg is installed. |
-| `MEDIA_ROOT` | Backend | `/var/media` | Directory mapped for persistent media and HLS storage. |
-| `POSTGRES_DB` | Database | `fovwebdb` | Instructs PostgreSQL to automatically create a database on startup. |
-| `POSTGRES_USER` | Database | `root` | Administrative user account created for the database instance. |
-| `API_URL` | Frontend | `http://backend:4000` | Internal route via Docker DNS pointing to the backend API. |
+| `PORT` | `backend` | `4000` | Internal port that the backend listens on. |
+| `DB_HOST` | `backend` | `fov-db` | Internal hostname to reach the database. |
+| `DB_PORT` | `backend` | `5432` | Port number for database communication. |
+| `DB_USER` | `backend` | `root` | Database user profile name. |
+| `DB_NAME` | `backend` | `fovwebdb` | Target database name. |
+| `SRT_PORT` | `backend` | `9999` | Base port for SRT stream ingest. |
+| `FFMPEG_PATH` | `backend` | `/usr/bin/ffmpeg` | Path to FFmpeg inside the `backend` container. |
+| `MEDIA_ROOT` | `backend` | `/var/media` | Directory mapped for persistent media and HLS storage. |
+| `POSTGRES_DB` | `fov-db` | `fovwebdb` | Database created on PostgreSQL initialization. |
+| `POSTGRES_USER` | `fov-db` | `root` | Administrative user created for PostgreSQL. |
+| `API_URL` | `demo` | `http://backend:4000` | Internal backend URL used by the demo publisher. |
+| `SRT_URL` | `demo` | `srt://backend:9999?mode=caller&latency=4000000&rcvbuf=134217728&sndbuf=134217728&peerlatency=4000000&tlpktdrop=0&nakreport=1` | SRT ingest target URL with buffer and latency parameters used by the `demo` publisher. |

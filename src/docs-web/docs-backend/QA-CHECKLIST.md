@@ -273,21 +273,25 @@ Now tests run automatically before each commit.
 
 ### Health Checks
 
-```bash
-# Check API is responding
-curl http://localhost:4000/
-# Expected: {"ok":true,"message":"FOV backend running"}
+With Docker Compose, the backend port is not published: requests go through the `nginx` service on port 4200, which forwards `/api` and `/socket.io/` to the backend and everything else to the frontend.
 
-# Check specific endpoints
-curl http://localhost:4000/api/
+```bash
+# Check the API is responding (through nginx)
+curl http://localhost:4200/api/
 # Expected: {"ok":true,"api":true}
+
+# Check the backend root route (not proxied by nginx, so run it inside the container)
+docker compose exec backend node -e "fetch('http://localhost:4000/').then(r => r.text()).then(console.log)"
+# Expected: {"ok":true,"message":"FOV backend running"}
 ```
+
+When the backend runs outside Docker (`npm run dev`), use `http://localhost:4000/` and `http://localhost:4000/api/` directly.
 
 ### Error Monitoring
 
 **Watch logs:**
 ```bash
-docker logs -f fov-backend
+docker compose logs -f -t backend
 
 # Or if not containerized
 tail -f ~/.pm2/logs/backend-out.log
@@ -303,7 +307,7 @@ tail -f ~/.pm2/logs/backend-out.log
 **Response time:**
 ```bash
 # Simple request timer
-time curl http://localhost:4000/api/
+time curl http://localhost:4200/api/
 
 # Should complete in < 1 second
 ```

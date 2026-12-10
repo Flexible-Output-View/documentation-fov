@@ -7,8 +7,9 @@ Quick reference for testing the FOV Backend API endpoints.
 ## API Base URL
 
 ```
-Development:  http://localhost:4000
-Production:   https://api.yourdomain.com
+Development (npm run dev):       http://localhost:4000
+Development (Docker Compose):    http://localhost:4200  (nginx; only /api and /socket.io/ reach the backend)
+Production:   https://api.yourdomain.com or https://yourdomain.com/api
 ```
 
 ---
