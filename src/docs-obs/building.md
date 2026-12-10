@@ -106,3 +106,4 @@ FOV offers the following build options:
 | `ENABLE_FOV_DEBUG_SRT` | `CMakeLists.txt:24` | Enable SRT stream debugging for flexible-output-view. |
 | `FOV_INTEGRATION_TEST` | `CMakeLists.txt:25` | Build FOV as an integration test. The plugin will set up a scene with video and audio sources and start a stream to a locally deployed fov-web instance. |
 | `FOV_INTEGRATION_TEST_KEY` | `CMakeLists.txt:26` | Configures the stream key used for the FOV integration test (default: `IntegrationTestKey`). |
+| `FOV_INTEGRATION_TEST_SERVER` | `CMakeLists.txt:27` | Configures the API Url for the FOV integration test (default: `http://localhost:4000`). |
