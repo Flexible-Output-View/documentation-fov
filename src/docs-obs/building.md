@@ -1,6 +1,6 @@
 # Building FOV
 
-> **Last Updated:** November 13, 2026
+> **Last Updated:** December 11, 2026
 
 ## Prerequisites
 
@@ -11,7 +11,7 @@ Then, clone the repository with all submodules:
 git clone --recurse-submodules git@github.com:Flexible-Output-View/obs-studio-fov.git
 ```
 
-**Or if the above does not work**, you can clone with HTTPS:
+**Or, if the above does not work**, you can clone with HTTPS:
 ```bash
 git clone --recurse-submodules https://github.com/Flexible-Output-View/obs-studio-fov.git
 ```
@@ -19,6 +19,11 @@ git clone --recurse-submodules https://github.com/Flexible-Output-View/obs-studi
 Then, navigate to the directory `obs-studio-fov`.
 
 ## Linux
+
+> [!CAUTION] Architecture Support
+> We do not officially support ARM (bare metal or VM running on M-series Mac) for Linux.
+>
+> Only x64 is supported and detailed in this guide.
 
 ### Install Dependencies
 
@@ -44,6 +49,9 @@ You can run one of the following build scripts depending on your needs:
 
 Requires macOS 13.5 or later.
 
+> [!CAUTION] Architecture Support
+> Only ARM macs are supported (M1 and later).
+
 ### Install macOS Dependencies
 
 Please install the following:
@@ -63,7 +71,10 @@ You can run one of the following build scripts depending on your needs:
 
 ## Windows
 
-Requires Windows 10 1909+ (or Windows 11). Windows on ARM is not supported.
+Requires Windows 10 1909+ (or Windows 11).
+
+> [!CAUTION] Architecture Support
+> Windows on ARM is not supported.
 
 ### Install Windows Dependencies
 
@@ -73,16 +84,15 @@ You can run the script `.\requirements.bat` in PowerShell as an administrator to
 
 #### The manual way
 
-If you don't want to use the automated script, you need:
-
-- [Microsoft VCRedist 2015+ x64](https://learn.microsoft.com/fr-fr/cpp/windows/latest-supported-vc-redist?view=msvc-170)
-- [Install CMake from here](https://cmake.org) or [here](https://sourceforge.net/projects/cmake.mirror/files/v4.3.5/), version 3.28 or later.
-- [Install Visual Studio 2022](https://aka.ms/vs/17/release/vs_community.exe) and select **Desktop development with C++**, then select the following individual components:
+If you do not want to use the automated script, you need:
+- [Microsoft Visual C++ Redistributable 2015+ x64](https://learn.microsoft.com/fr-fr/cpp/windows/latest-supported-vc-redist?view=msvc-170)
+- [CMake](https://cmake.org) or [here](https://sourceforge.net/projects/cmake.mirror/files/v4.3.5/), version 3.28 or later.
+- [Visual Studio 2022](https://aka.ms/vs/17/release/vs_community.exe) and select **Desktop development with C++**, then select the following individual components:
   - **Windows 11 SDK** (**10.0.22621.0** or later)
   - C++ ATL **v143** build tools (x86 & x64) (**17.13** or later)
   - MSVC **v143** - VS 2022 C++ x64/x86 build tools (**v14.44-17.14** or later)
 
-### Building on windows
+### Building on Windows
 
 You may need to reboot Windows if you just installed all dependencies.
 
@@ -95,7 +105,6 @@ You can run one of the following build scripts depending on your needs:
 - `.\build_windows_release.bat`
   - Produces a **release build** of FOV.
   - The executable will be located in `build_x64\rundir\Release\bin\64bit`.
-
 
 ## Build Options
 

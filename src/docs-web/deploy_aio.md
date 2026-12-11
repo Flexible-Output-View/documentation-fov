@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> **Last Updated:** December 10, 2026
+> **Last Updated:** December 11, 2026
 
 This guide outlines how to deploy the web application stack using your preferred architecture. Choose the method that best fits your environment, whether you prefer building from source, utilizing pre-built container images via GitHub Packages (GHCR), or running natively without Docker.
 
@@ -38,7 +38,7 @@ Use this option if you have cloned the repository and want to build the images l
 cp .env.example .env
 ```
 
-*Open the `.env` file and customize the values (passwords, JWT secrets, etc.).*
+*Open the `.env` file and customize the values (passwords, JWT secrets, demo credentials, etc.).*
 
 2. **Create media directories and assign permissions:**
 
@@ -89,6 +89,7 @@ server {
     server_name _;
 
     client_max_body_size 10M;
+    server_tokens off;
 
     # Socket.IO (WebSocket + HTTP long-polling fallback)
     location /socket.io/ {
@@ -120,6 +121,14 @@ server {
 
     # Angular SPA static bundle (served by the frontend container)
     location / {
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ws://$http_host wss://$http_host; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+        add_header Strict-Transport-Security "max-age=15552000" always;
+        add_header Cross-Origin-Opener-Policy "same-origin" always;
+
         proxy_pass http://frontend:4200;
         proxy_http_version 1.1;
         proxy_set_header Host $http_host;
@@ -204,6 +213,9 @@ services:
     environment:
       API_URL: http://backend:4000
       SRT_URL: srt://backend:9999?mode=caller&latency=4000000&rcvbuf=134217728&sndbuf=134217728&peerlatency=4000000&tlpktdrop=0&nakreport=1
+      DEMO_USER_NAME: ${DEMO_USER_NAME}
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
 
   nginx:
     image: nginx:1.31.10-alpine
@@ -228,7 +240,6 @@ volumes:
 ```
 
 5. **[Download the initial database sql file](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)** and save it to `fovwebdb.sql` in the same directory as your `docker-compose.yml`.
-
 6. **Pull images and start the stack:**
 
 ```bash
@@ -240,10 +251,10 @@ docker compose up -d
 
 Once the stack is running on default settings, traffic is exposed via `nginx` on port `4200` and SRT ports on `9999-10010`:
 
-- **Frontend Web App:** `http://localhost:4200`
-- **Backend API & Socket.IO:** `http://localhost:4200/api` and `http://localhost:4200/socket.io/` (proxied by `nginx` to `backend:4000`)
-- **Stream Ingest (SRT):** Ports `9999-10010` (TCP/UDP)
-- **Database (`fov-db`):** Internal to the `backend` Docker network by default (not bound to a host port unless overridden)
+* **Frontend Web App:** `http://localhost:4200`
+* **Backend API & Socket.IO:** `http://localhost:4200/api` and `http://localhost:4200/socket.io/` (proxied by `nginx` to `backend:4000`)
+* **Stream Ingest (SRT):** Ports `9999-10010` (TCP/UDP)
+* **Database (`fov-db`):** Internal to the `backend` Docker network by default (not bound to a host port unless overridden)
 
 > [!WARNING]
 > Default configurations bind `nginx` (`4200`) and SRT ingest (`9999-10010`) directly to your host machine. This is **not** recommended for public-facing production environments. See the Production Guide below.
@@ -428,6 +439,9 @@ These variables are defined in `.env` and referenced across the stack:
 | `TWITCH_ID` | Twitch API public client ID. | `your_twitch_client_id_here` |
 | `TWITCH_SECRET` | Twitch API private client secret. | `your_twitch_client_secret_here` |
 | `FFMPEG_PATH` | Path to an SRT-enabled FFmpeg binary (`ffmpeg` on Linux; `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` on macOS). | `ffmpeg` |
+| `DEMO_USER_NAME` | Username for the automated demo publisher account. | `"FOVDemo"` |
+| `DEMO_USER_EMAIL` | Email address for the automated demo publisher account. | `"fovdemo@integration.local"` |
+| `DEMO_USER_PASSWORD` | Password for the automated demo publisher account. | `a_secure_password_here` |
 
 ### Docker Volumes & Storage
 
@@ -446,7 +460,7 @@ These variables are defined in `.env` and referenced across the stack:
 | `backend` | Internal Bridge | Isolates `fov-db` and connects `backend` and `demo` internally. |
 | `nginx-proxy-network` | External Bridge | Optional external network used to route traffic through an external reverse proxy. |
 
-### Internal Container Variables (Hardcoded in Compose)
+### Internal Container Variables (Hardcoded or Mapped in Compose)
 
 For users modifying the architecture, these are the internal variables configured within `docker-compose.yml`:
 
@@ -464,3 +478,6 @@ For users modifying the architecture, these are the internal variables configure
 | `POSTGRES_USER` | `fov-db` | `root` | Administrative user created for PostgreSQL. |
 | `API_URL` | `demo` | `http://backend:4000` | Internal backend URL used by the demo publisher. |
 | `SRT_URL` | `demo` | `srt://backend:9999?mode=caller&latency=4000000&rcvbuf=134217728&sndbuf=134217728&peerlatency=4000000&tlpktdrop=0&nakreport=1` | SRT ingest target URL with buffer and latency parameters used by the `demo` publisher. |
+| `DEMO_USER_NAME` | `demo` | `${DEMO_USER_NAME}` | Demo account username passed into the `demo` container. |
+| `DEMO_USER_EMAIL` | `demo` | `${DEMO_USER_EMAIL}` | Demo account email passed into the `demo` container. |
+| `DEMO_USER_PASSWORD` | `demo` | `${DEMO_USER_PASSWORD}` | Demo account password passed into the `demo` container. |
