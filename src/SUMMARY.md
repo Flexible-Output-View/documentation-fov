@@ -18,6 +18,7 @@
     - [When a Dependency Goes Down](./resilience/dependency_failures.md)
     - [Resilience Scenarios](./resilience/scenarios.md)
     - [Logs](./resilience/logging.md)
+  - [Reproducibility Test](./reproducibility_test.md)
   - [FOV Web documentation](./docs-web/readme.md)
       - [Frontend Documentation](./docs-web/docs-frontend/readme.md)
         -  [Deployment](./docs-web/docs-frontend/DEPLOYMENT.md)

@@ -15,6 +15,9 @@ Welcome to the FOV Developer Documentation! This section provides comprehensive 
 * **[Resilience](./resilience.md)**
   How FOV behaves when something breaks: anticipated failures, dependency outages, scenarios we ran on purpose, and logs.
 
+* **[Reproducibility Test](./reproducibility_test.md)**
+  A person outside the project installed FOV by following our documentation: how long it took, where they got stuck, and what we fixed.
+
 * **[FOV Web Documentation](./docs-web/index.html)**
   Technical specifications, architecture, and deployment procedures for the Angular frontend and Node.js backend infrastructure.
   * [Frontend Documentation](./docs-web/docs-frontend/index.html)
