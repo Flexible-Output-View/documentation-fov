@@ -26,7 +26,7 @@ Before you begin, ensure your host machine is prepared:
 
 ## Method 1: Docker Compose Deployment
 
-This method uses Docker Compose to spin up the Database (`fov-db`), Backend (`backend`), Angular Frontend (`frontend`), Reverse Proxy (`nginx`), and Demo Stream Publisher (`demo`) simultaneously.
+This method uses Docker Compose to spin up the Database (`fov-db`), Backend (`backend`), Angular Frontend (`frontend`), Reverse Proxy (`nginx`), and Demo Stream Publisher (`demo`) simultaneously with dependency healthchecks.
 
 ### Option A: Build from Source (Local Repository)
 
@@ -61,7 +61,7 @@ docker compose up -d --build
 Use this option for a faster deployment using pre-built images where available. Because you are not cloning the repository, ensure you have `docker-compose.yml`, `nginx.conf.template`, and `fovwebdb.sql` in your working directory.
 
 1. **Create your environment file:**
-Create an `.env` file in your directory and populate it with the required variables (see [Reference](#environment-variables-reference)).
+Create an `.env` file in your directory and populate it with the required variables (see [Reference](environment-variables-reference)).
 2. **Create media directories and assign permissions:**
 
 ```bash
@@ -159,6 +159,18 @@ services:
     depends_on:
       fov-db:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          node -e "const http = require('http');
+          http.get('http://127.0.0.1:' + (process.env.PORT || 4000) + '/api', (res) => {
+            process.exit(res.statusCode >= 200 && res.statusCode < 500 ? 0 : 1);
+          }).on('error', () => process.exit(1));"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     environment:
       - PORT=4000
       - DB_HOST=fov-db
@@ -174,15 +186,28 @@ services:
       - TWITCH_SECRET=${TWITCH_SECRET}
       - JWT_SECRET=${JWT_SECRET}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN}
+      - MAX_TRACKS=${MAX_TRACKS:-16}
 
   frontend:
     image: ghcr.io/flexible-output-view/fov-frontend:main
     restart: unless-stopped
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
     networks:
       - frontend
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          node -e "const http = require('http');
+          http.get('http://127.0.0.1:4200/', (res) => {
+            process.exit(res.statusCode >= 200 && res.statusCode < 500 ? 0 : 1);
+          }).on('error', () => process.exit(1));"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   fov-db:
     image: postgres:18-bookworm
@@ -206,8 +231,10 @@ services:
     build: ./demo-publisher
     restart: unless-stopped
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
     networks:
       - backend
     environment:
@@ -221,14 +248,22 @@ services:
     image: nginx:1.31.10-alpine
     restart: unless-stopped
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
     ports:
       - "4200:80"
     volumes:
       - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,z
     networks:
       - frontend
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
 networks:
   frontend:
@@ -425,6 +460,18 @@ Log into NPM (port `81`) and forward your domain to the `nginx` container on por
 
 ## Appendix: Architecture & Configuration Reference
 
+### Container Healthchecks & Startup Ordering
+
+The stack uses healthchecks and `condition: service_healthy` dependencies so downstream services wait until upstream services are ready:
+
+| Service | Probe / Command | Interval | Timeout | Retries | Start Period | Dependents Waiting (`service_healthy`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `fov-db` | `pg_isready -U root -d fovwebdb` | `10s` | `5s` | `10` | — | `backend` |
+| `backend` | `node` HTTP `GET` to `[http://127.0.0.1](http://127.0.0.1):${PORT:-4000}/api` (expects status `< 500`) | `10s` | `5s` | `10` | `15s` | `frontend`, `demo`, `nginx` |
+| `frontend` | `node` HTTP `GET` to `[http://127.0.0.1:4200/](http://127.0.0.1:4200/)` (expects status `< 500`) | `10s` | `5s` | `10` | `10s` | `demo`, `nginx` |
+| `nginx` | `wget -qO- [http://127.0.0.1:80/](http://127.0.0.1:80/) > /dev/null || exit 1` | `10s` | `5s` | `10` | `10s` | — |
+| `demo` | None configured (waits for `backend` and `frontend` to become healthy) | — | — | — | — | — |
+
 ### Environment Variables Reference
 
 These variables are defined in `.env` and referenced across the stack:
@@ -439,6 +486,7 @@ These variables are defined in `.env` and referenced across the stack:
 | `TWITCH_ID` | Twitch API public client ID. | `your_twitch_client_id_here` |
 | `TWITCH_SECRET` | Twitch API private client secret. | `your_twitch_client_secret_here` |
 | `FFMPEG_PATH` | Path to an SRT-enabled FFmpeg binary (`ffmpeg` on Linux; `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` on macOS). | `ffmpeg` |
+| `MAX_TRACKS` | Maximum number of tracks allowed per stream. | `16` |
 | `DEMO_USER_NAME` | Username for the automated demo publisher account. | `"FOVDemo"` |
 | `DEMO_USER_EMAIL` | Email address for the automated demo publisher account. | `"fovdemo@integration.local"` |
 | `DEMO_USER_PASSWORD` | Password for the automated demo publisher account. | `a_secure_password_here` |
@@ -474,6 +522,7 @@ For users modifying the architecture, these are the internal variables configure
 | `SRT_PORT` | `backend` | `9999` | Base port for SRT stream ingest. |
 | `FFMPEG_PATH` | `backend` | `/usr/bin/ffmpeg` | Path to FFmpeg inside the `backend` container. |
 | `MEDIA_ROOT` | `backend` | `/var/media` | Directory mapped for persistent media and HLS storage. |
+| `MAX_TRACKS` | `backend` | `16` | Maximum number of tracks allowed per stream. |
 | `POSTGRES_DB` | `fov-db` | `fovwebdb` | Database created on PostgreSQL initialization. |
 | `POSTGRES_USER` | `fov-db` | `root` | Administrative user created for PostgreSQL. |
 | `API_URL` | `demo` | `http://backend:4000` | Internal backend URL used by the demo publisher. |
