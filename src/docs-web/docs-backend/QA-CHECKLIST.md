@@ -141,7 +141,7 @@ The targets are set and justified in the [Testing Policy](../../testing_policy.m
 | Backend, whole codebase | ≥ 80% | No target |
 | Critical-path files | ≥ 90% | ≥ 80% |
 
-They are not yet enforced by `jest.config.js`: the reviewer checks them on the Codecov report of each Pull Request.
+The global 80% targets are enforced since December 12, 2026 by `jest.config.js` (`coverageThreshold`), the frontend `karma.conf.js` and Codecov; the reviewer checks the critical-path figures on the Codecov report of each Pull Request.
 
 ### View Coverage Report
 

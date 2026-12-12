@@ -356,7 +356,7 @@ docker push registry/fov-backend:0.2.0
 | express | ^4.22.1 | REST API framework |
 | cors | ^2.8.5 | Cross-origin resource sharing |
 | morgan | ^1.10.0 | HTTP request logging |
-| mysql2 | ^3.6.5 | MySQL database driver |
+| pg | ^8.23.0 | Postgres database driver |
 | dotenv | ^16.0.0 | Environment variables |
 | node-media-server | 2.2.0 | SRT ingest and streaming capability |
 
@@ -515,7 +515,7 @@ The FOV Backend now has:
 
 **Setup Completed**: April 28, 2026
 **Backend Version**: 0.1.0  
-**Node.js Version**: v20 recommended  
+**Node.js Version**: v20 recommended at setup time (April 2026); the backend now requires Node.js 22 (see `.nvmrc` / `engines` in `web-fov`)  
 **Total Documentation Files**: 9  
 **Total Test Files**: 4  
 **Configuration Files**: 5

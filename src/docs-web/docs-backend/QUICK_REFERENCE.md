@@ -169,10 +169,8 @@ Targets: ≥ 80% of lines overall, ≥ 90% on the critical path
 node test-db.js
 
 # Create database (first time)
-mysql -u admin -p
+psql -U admin -d postgres
 > CREATE DATABASE fovwebdb;
-> CREATE USER 'admin'@'localhost' IDENTIFIED BY 'password';
-> GRANT ALL ON fovwebdb.* TO 'admin'@'localhost';
 ```
 
 ---
@@ -279,9 +277,9 @@ npm test -- --logHeapUsage
 docker stats fov-backend
 
 # Check database performance
-# Enable slow query log in MySQL
-SET GLOBAL slow_query_log='ON';
-SET GLOBAL long_query_time=1;
+# Log slow statements in Postgres
+ALTER SYSTEM SET log_min_duration_statement = 1000;
+SELECT pg_reload_conf();
 ```
 
 ---
