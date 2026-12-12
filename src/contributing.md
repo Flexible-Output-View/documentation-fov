@@ -42,7 +42,7 @@ All project code and documentation are hosted under the official [Flexible Outpu
 
 1. **[`obs-studio-fov`](https://github.com/Flexible-Output-View/obs-studio-fov)**
    * **Language:** C
-   * **License:** GPLv2
+   * **License:** GPL-2.0-or-later
    * **Description:** A custom fork of `obsproject/obs-studio` built specifically to add robust multi-track functionality and source isolation for the FOV ecosystem.
 2. **[`web-fov`](https://github.com/Flexible-Output-View/web-fov)**
    * **Language:** JavaScript

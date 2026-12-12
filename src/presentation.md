@@ -74,7 +74,25 @@ This repository contains the complete documentation for the FOV project.
     *   You can open an issue on the relevant repository or head over to our [GitHub Discussions](https://github.com/orgs/Flexible-Output-View/discussions) page.
 
 *   📦 **Can I use or deploy FOV?**
-    *   Yes! You are free to use, fork, modify, and deploy FOV, provided you adhere to the project's licenses: our web stack is licensed under **MIT**, and the OBS fork (`obs-studio-fov`) is licensed under **GPLv2** (requiring any distributed modifications or forks to remain open-source under GPLv2).
+    *   Yes! You are free to use, fork, modify, and deploy FOV, provided you adhere to the project's licenses: our web stack is licensed under **MIT**, and the OBS fork (`obs-studio-fov`) is licensed under **GPL-2.0-or-later** (requiring any distributed modifications or forks to remain open-source under GPL terms, with source code). See [Licenses and ownership](#licenses-and-ownership) below.
+
+## Licenses and ownership
+
+FOV is three repositories, each with its own license and copyright holders:
+
+| Component | Copyright holders | License |
+| :--- | :--- | :--- |
+| Web stack (`web-fov`) | Copyright (c) 2025 Lucas Loustalot (`LICENSE` file); team contributions are distributed under the same license | MIT |
+| OBS fork (`obs-studio-fov`) | Upstream OBS contributors for the upstream code (per file, e.g. `libobs/obs.c`); The FOV Team for the FOV modifications (`flexible-output-view` plugin, `FOVSystem`) | GPL-2.0-or-later |
+| This documentation (`documentation-fov`) | The FOV documentation contributors | CC BY-SA 4.0 |
+
+In short:
+
+- **MIT** allows use, modification, distribution and sale, including in proprietary products, as long as the copyright and license notices are kept. It grants no warranty.
+- **GPL-2.0-or-later** allows the same, but any distributed modified version of the fork must remain under GPL terms with its source code available; you may choose GPL version 2 or any later version for the code it covers. You may not distribute a modified fork under a closed-source license.
+- **CC BY-SA 4.0** allows copying and adapting this documentation, including commercially, with attribution; adaptations must be shared under the same license.
+
+Third-party dependencies keep their own licenses and authors. The verified inventories are in [`web-fov`: `DOCUMENTS/licenses-compatibility.md`](https://github.com/Flexible-Output-View/web-fov/blob/dev/DOCUMENTS/licenses-compatibility.md) (web dependencies) and [`obs-studio-fov`: `docs/licenses.md`](https://github.com/Flexible-Output-View/obs-studio-fov/blob/dev/docs/licenses.md) (fork dependencies).
 
 ## Showcase
 
