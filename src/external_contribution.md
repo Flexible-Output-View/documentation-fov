@@ -8,7 +8,7 @@ It keeps a record of the external contributions received, the work carried out, 
 
 An external contribution is considered valid when it corresponds to a code modification, a documentation correction, a translation, the addition of tests, a properly documented bug report, or an external code review.
 
-This document presents the **external contributions received, reviewed, and integrated into the `dev` branch**, as well as the contributors behind them.
+This document presents the **external contributions received**, as well as the contributors behind them: Pull Requests reviewed and merged into the `dev` branch, and issues reporting bugs or proposing improvements.
 
 ---
 
@@ -86,8 +86,43 @@ Pull Request #196 was checked by **@LucasLoustalot** and **@RaphxelS**, and then
 
 ---
 
+### Bilel Kihal — @Bilelkihal
+
+**Project:** `web-fov`
+**Issues:** [#81](https://github.com/Flexible-Output-View/web-fov/issues/81), [#110](https://github.com/Flexible-Output-View/web-fov/issues/110), [#111](https://github.com/Flexible-Output-View/web-fov/issues/111), [#112](https://github.com/Flexible-Output-View/web-fov/issues/112)
+
+Bilel Kihal, under the GitHub username **@Bilelkihal**, contributed to the `web-fov` project by opening 4 issues on October 1 and 2, 2026: a bug report and three detailed proposals on our tests, CI and architecture.
+
+| Issue | What it reported | Outcome |
+| :--- | :--- | :--- |
+| [#81 — 500 error when I open a category](https://github.com/Flexible-Output-View/web-fov/issues/81) | An error 500 on the category page, with a screenshot. | Fixed in v1.3, closed on November 26, 2026. |
+| [#110 — Add the missing critical tests](https://github.com/Flexible-Output-View/web-fov/issues/110) | The most important missing tests in the backend and the player, and bugs in the existing code. For example, the stream and category lists returned a single item. | Closed on October 2, 2026 by Pull Request [#113](https://github.com/Flexible-Output-View/web-fov/pull/113), which added tests and fixed both lists. |
+| [#111 — Move CI to GitHub-hosted runners and switch deployment to pull-based (GHCR)](https://github.com/Flexible-Output-View/web-fov/issues/111) | Several workflows still ran on our own machines although the repositories had become public, with a step-by-step migration plan. | Open, partly done: the `web-fov` tests run on GitHub-hosted runners. Deployment and some `obs-studio-fov` builds still use our own. |
+| [#112 — Move live-stream state out of the API process](https://github.com/Flexible-Output-View/web-fov/issues/112) | Why a backend restart cuts every live stream and why the backend cannot run on several servers, with a proposed architecture. | Open. |
+
+**Thank you to Bilel Kihal (@Bilelkihal) for these reports and for helping make FOV more robust.**
+
+---
+
+## External Testing
+
+### @Sebabacou
+
+**Project:** `web-fov` and FOV Software
+**Report:** [Reproducibility Test](./reproducibility_test.md)
+
+On December 11, 2026, **@Sebabacou**, who is not part of the project, installed FOV on their own machine by following our documentation. They deployed the web platform with Docker, then installed and launched FOV Software.
+
+Their test showed that the `web-fov` readme did not mention the `.env` file that Docker needs. We updated the readme as a result.
+
+**Thank you to @Sebabacou for their time and for helping make FOV easier to install.**
+
+---
+
 ## Acknowledgements
 
-We thank **Hugo Payet (@SizzleUnrlsd)**, **Maël-Mamadou Diagne (@Mogza)**, **Albéric Flour de Saegher (@albe2)**, and **Allan Bandeira (@AllanBandeira91)** for their external contributions to the FOV project.
+We thank **Hugo Payet (@SizzleUnrlsd)**, **Maël-Mamadou Diagne (@Mogza)**, **Albéric Flour de Saegher (@albe2)**, **Allan Bandeira (@AllanBandeira91)**, and **Bilel Kihal (@Bilelkihal)** for their external contributions to the FOV project.
 
-Their contributions were reviewed, validated, and integrated into the `dev` branch, directly supporting the ongoing improvement and evolution of the project.
+Their Pull Requests were reviewed, validated, and integrated into the `dev` branch, and their issues led to fixes and improvements, directly supporting the ongoing improvement and evolution of the project.
+
+We also thank **@Sebabacou** for testing the installation of FOV from our documentation.
