@@ -11,6 +11,8 @@ This page documents regressions in the FOV web platform (`web-fov`) and in FOV S
 
 In these 3 cases, the pipeline was green, a change broke something that worked, and an existing test turned red. Times are in Paris time (CEST in October, CET in November and December), and give the start of each run.
 
+GitHub deletes the logs of a run after 90 days by default, so each case includes a screenshot of the log, taken on December 12, 2026.
+
 | # | Repository | What broke | Test that caught it | When | Fix |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `web-fov` | Streams with no tracks were listed again | 2 unit tests of `live-streams.service.spec.ts` (Angular Tests) | October 1, 2026, 14:39 | `6fa2303`, PR [#108](https://github.com/Flexible-Output-View/web-fov/pull/108) |
@@ -34,7 +36,10 @@ The [Angular Tests](./continuous_integration.md#angular-tests) workflow, with 2 
 | `should filter out streams with trackCount 0` | `Expected 2 to be 1.` |
 | `should handle object response with streams key` | `Expected 2 to be 1.` |
 
-We ran the full frontend test suite again on a local machine in December 2026, on the 3 commits. The failures above are copied from that run.
+![Log of the Angular Tests run: the two tests fail with "Expected 2 to be 1."](./images/ci-regression-1-angular-tests.png)
+*The failed run of October 1: both tests fail in the pipeline.*
+
+We ran the full frontend test suite again on a local machine in December 2026, on the 3 commits. The failures in the table above are copied from that run, and match the pipeline log.
 
 | Code under test | Result |
 | :--- | :--- |
@@ -71,6 +76,9 @@ The [FOV Integration Test](../docs-obs/continuous_integration.md#end-to-end-inte
 
 On the same commit, the Linux, Windows and macOS builds and the static analysis were all green. Only this test saw the bug, because the code was valid C++ and the mistake only showed against the real API.
 
+![Log of the FOV Integration Test: the backend answers 200 with an srtUrl, then FOV Software refuses the answer as incomplete](./images/ci-regression-2-integration-test.png)
+*The failed run of October 23: the backend accepts the stream and returns `srtUrl` (line 2418), but FOV Software refuses the answer as incomplete (line 2420), so the stream does not start.*
+
 #### Timeline
 
 | Time | Commit | Result |
@@ -94,6 +102,9 @@ Commit `dc77d5807` ("UPDATE: fov per-track video settings configuration with bet
 #### Test that caught it
 
 A compilation test (CI build), not a unit test: the [FOV Linux CI & Analysis](../docs-obs/continuous_integration.md#cross-platform-builds-windows-macos-linux) workflow, job **FOV - Build on Linux**, step **Build (Debug)**. It compiles FOV Software on every push.
+
+![Log of the Linux build: checkStateChanged is not a member of QCheckBox](./images/ci-regression-3-linux-build.png)
+*The failed run of November 26: the compiler does not know `checkStateChanged` (line 813), and the build stops.*
 
 #### Timeline
 

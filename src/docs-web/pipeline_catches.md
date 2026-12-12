@@ -46,6 +46,9 @@ Expected { after 'if' condition
 Expected { after 'else'
 ```
 
+![Log of the Run linter step: 6 errors of the curly rule](./images/ci-pr-212-linter.png)
+*The first failed run, at 12:04. GitHub deletes the logs after 90 days by default, so we keep this screenshot, taken on December 12, 2026.*
+
 ### Fix
 
 Commit `f73efe4` ("FIX: improve cleanup logic in stream visibility tests", 14:17) added the missing braces. [Backend Tests & Lint passed](https://github.com/Flexible-Output-View/web-fov/actions/runs/44742969249), along with the other checks. @LucasLoustalot approved the Pull Request at 14:23.
