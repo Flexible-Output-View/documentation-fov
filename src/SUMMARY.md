@@ -10,6 +10,7 @@
 - [Roadmap](./roadmap.md)
 - [Contribution Guidelines & Project Organization](./contributing.md)
   - [Code of Conduct](./CODE_OF_CONDUCT.md)
+  - [Code Review](./code_review.md)
 - [Developer Documentation](./developer_docs.md)
   - [Testing Policy](./testing_policy.md)
   - [Code Quality Measurements](./code_quality.md)

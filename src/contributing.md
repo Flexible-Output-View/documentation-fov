@@ -149,6 +149,10 @@ Pull requests (PRs) are **mandatory** for introducing changes into `dev`.
 * **Manual & Local Testing:** The FOV team tests every pull request manually and locally to ensure our quality standards are met.
 * **CI Validation:** The automated CI pipeline must complete successfully.
 
+See [Code Review](./code_review.md) for how reviews are written in practice,
+including a real “Request changes” case (PR #248 in `web-fov`) and why a bare
+“lgtm” approval is not considered a review.
+
 ### Response Time & Review SLA
 * As this project is developed as part of our 5th-year Epitech curriculum, the core team is primarily active and working on the repositories during **Thursdays and Fridays**.
 * Review feedback, issue triage, and PR merges are concentrated around these project days. We appreciate your patience outside of these windows!
