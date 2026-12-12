@@ -441,13 +441,11 @@ time curl -s http://localhost:4000/api/users/1 > /dev/null
 
 ### Database Query Performance
 
-Enable MySQL slow query log:
+Enable Postgres slow query logging:
 ```sql
-SET GLOBAL slow_query_log = 'ON';
-SET GLOBAL long_query_time = 0.5;  -- 500ms threshold
-
--- Tail the log
-TAIL /var/log/mysql/slow.log
+ALTER SYSTEM SET log_min_duration_statement = 500;
+SELECT pg_reload_conf();
+-- Then tail the Postgres log
 ```
 
 ---

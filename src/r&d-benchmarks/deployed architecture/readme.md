@@ -21,7 +21,7 @@ This group contains the core of the platform, segmented into three units:
 * **Backend (Node.js & FFmpeg)**:
     * The **Node.js** server handles business logic and APIs.
     * **FFmpeg** is integrated to receive the SRT stream from OBS and process the video streams to convert them into HLS.
-* **MySQL**: MySQL database in a container
+* **PostgreSQL**: PostgreSQL database in a container (service `fov-db`) — earlier drafts of this page mentioned MySQL; the implementation is PostgreSQL
 
 ## Network Flow and Protocols
 The architecture supports two types of incoming/outgoing flows:

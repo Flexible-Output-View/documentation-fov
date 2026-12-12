@@ -6,7 +6,7 @@ The **FOV Backend** is an Express.js-based REST API and media streaming server t
 
 **Key Features:**
 - RESTful API for users, streams, and categories
-- MySQL database integration with connection pooling
+- Postgres database integration with connection pooling (`pg` Pool)
 - HLS streaming support via SRT ingest
 - CORS-enabled for multi-origin requests
 - Comprehensive error handling and logging
@@ -33,9 +33,9 @@ The **FOV Backend** is an Express.js-based REST API and media streaming server t
 
 ### Prerequisites
 
-- **Node.js**: v18+ (v20 recommended)
+- **Node.js**: v22 (see `.nvmrc` in `web-fov`)
 - **npm**: v8+
-- **MySQL**: v8.0+ (for development and production)
+- **Postgres**: v18+ (for development and production)
 - **FFmpeg**: Required for media transcoding (optional, if using media server features)
 
 ### Steps
@@ -73,9 +73,10 @@ Create a `.env` file in the `backend/` directory. See `.env.example` for templat
 |----------|------|---------|-------------|
 | `PORT` | int | 4000 | Express server port |
 | `NODE_ENV` | string | development | Environment (development/production) |
-| `DB_HOST` | string | localhost | MySQL host |
-| `DB_USER` | string | admin | MySQL user |
-| `DB_PASSWORD` | string | (required) | MySQL password |
+| `DB_HOST` | string | localhost | Postgres host |
+| `DB_PORT` | int | 5432 | Postgres port |
+| `DB_USER` | string | admin | Postgres user |
+| `DB_PASSWORD` | string | (required) | Postgres password |
 | `DB_NAME` | string | fovwebdb | Database name |
 | `MEDIA_ROOT` | string | ./media | Path to HLS and media files |
 | `FFMPEG_PATH` | string | auto-detected | Path to FFmpeg binary |
@@ -98,7 +99,7 @@ cp .env.production.example .env.production
 backend/
 ├── src/
 │   ├── index.js                 # Express app initialization & server startup
-│   ├── db.js                    # MySQL connection pool & helper methods
+│   ├── db.js                    # Postgres connection pool (pg) & helper methods
 │   ├── mediaServer.mjs          # SRT server & HLS transcoding setup
 │   └── routes/
 │       ├── index.js             # Route aggregator
@@ -253,7 +254,7 @@ docker build -t fov-backend:latest .
 
 # Run container
 docker run -p 4000:4000 \
-  -e DB_HOST=mysql-host \
+  -e DB_HOST=postgres-host \
   -e DB_USER=admin \
   -e DB_PASSWORD=xxxx \
   -e DB_NAME=fovwebdb \
@@ -296,8 +297,8 @@ Unable to connect to DB Error: ECONNREFUSED 127.0.0.1:3306
 ```
 
 **Solutions:**
-1. Verify MySQL is running: `mysql -u admin -p`
-2. Check `.env` credentials match your MySQL setup
+1. Verify Postgres is running: `pg_isready -h localhost -p 5432`
+2. Check `.env` credentials match your Postgres setup
 3. Ensure database exists: `CREATE DATABASE fovwebdb;`
 
 ### Port Already in Use

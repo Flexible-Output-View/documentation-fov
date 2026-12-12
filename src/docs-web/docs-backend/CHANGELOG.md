@@ -12,8 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Testing and coverage** (December 9, 2026): the 50% coverage threshold of `0.1.0` is replaced by the targets of the [Testing Policy](../../testing_policy.md):
   - ≥ 80% of lines over the whole backend;
   - ≥ 90% of lines and ≥ 80% of branches on the critical-path files (`mediaServer.mjs`, `streamTrackUtils.js`, `streamSettings.js`, `streamKey.js`, `routes/streams.js`, `routes/streamSettings.js`, `routes/auth.js`, `utils/auth.js`, `middleware/auth.js`).
-  - These targets are not enforced by `jest.config.js`. The reviewer checks them on the Codecov report (`backend` flag) of each Pull Request.
   - Coverage on December 9, 2026: 79.5% of lines overall, 81.3% on the critical path.
+  - Update, December 12, 2026: the global 80% targets are now enforced by `jest.config.js`, the frontend `karma.conf.js` and Codecov (`codecov.yml`); the backend reaches 93.1% of lines overall and 90.5% on the critical path in a local run.
 - `npm run test:coverage` now generates the coverage report. `npm test` runs the tests without coverage.
 - The `Backend Tests & Lint` workflow also runs the PostgreSQL integration tests (`npm run test:integration`) against a PostgreSQL service container, and uploads coverage to Codecov.
 
@@ -49,10 +49,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
   - Health check: `GET /`
 
 #### Database
-- MySQL 8.0+ connection pooling via `mysql2/promise`
+- Postgres connection pooling via `pg` Pool
 - Connection pool with configurable limits (default: 5 connections)
 - Auto-reconnection on failure
 - Database module with singleton pattern
+- Note: early 0.1.0 drafts referenced MySQL/`mysql2`; the implementation and schema (`fovwebdb.sql`) are Postgres
 
 #### Media Streaming
 - **SRT server** for secure, low-latency encoder ingest (port 9999)
@@ -93,7 +94,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 #### Package Management
 - Updated `package.json` with:
-  - Core dependencies: express, cors, morgan, mysql2, dotenv
+  - Core dependencies: express, cors, morgan, pg, dotenv
   - Dev dependencies: eslint, jest, supertest, nodemon
   - Scripts: `dev`, `start`, `test`, `test:watch`, `lint`, `lint:fix`
 
@@ -150,7 +151,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 | express | ^4.22.1 | Web framework |
 | cors | ^2.8.5 | CORS middleware |
 | morgan | ^1.10.0 | HTTP request logging |
-| mysql2 | ^3.6.5 | Database driver |
+| pg | ^8.23.0 | Postgres database driver |
 | dotenv | ^16.0.0 | Environment variables |
 | node-media-server | 2.2.0 | Media server foundation (SRT ingest capability) |
 | srt | ^0.0.3 | SRT protocol support |

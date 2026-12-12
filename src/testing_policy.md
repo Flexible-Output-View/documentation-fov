@@ -124,7 +124,7 @@ The end-to-end test stops at the API: it checks that the stream and its tracks a
 
 ### Why these numbers
 
-- **80% overall.** Above 80%, the remaining lines are mostly logging, defensive branches and Angular wiring: covering them costs a lot and catches very little. Below 80%, whole features can go untested without anyone noticing. 80% is reachable with our current effort. The frontend is already above it, and the backend is half a point away.
+- **80% overall.** Above 80%, the remaining lines are mostly logging, defensive branches and Angular wiring: covering them costs a lot and catches very little. Below 80%, whole features can go untested without anyone noticing. 80% is reachable with our current effort: the frontend has been above it since December 10, and the backend passed it on December 12 (see [Current figures](#current-figures)).
 - **90% on the critical path.** This is where a bug stops the product, so we spend the extra effort here first. We do not aim for 100%. Part of this code talks to browser media APIs (MediaSource, hls.js) or to FFmpeg processes. The end-to-end test and manual checks cover that part more reliably than mocks.
 - **80% of branches on the critical path.** Media and ingest code is mostly error handling: decoder failures, missing tracks, network drops. Line coverage alone can hide an untested error path, and those paths caused player bugs documented in [Part 2 of Regressions Caught by Tests](./docs-web/regressions.md#part-2-bugs-found-by-hand-now-covered-by-tests).
 
@@ -145,7 +145,18 @@ The frontend meets all its targets since December 10, 2026. Tests added that day
 
 On the backend, `mediaServer.mjs` (ingest, 71.8% of lines) holds most of the missing critical-path coverage: 100 uncovered lines, mostly FFmpeg process lifecycle and SRT listener errors.
 
-Outside the critical path, `chatSocket.js` (74 lines, 0%) is the main reason the backend sits below 80%.
+Outside the critical path, `chatSocket.js` (74 lines, 0% on December 10) was the main reason the backend sat below 80% at that date.
+
+### December 12, 2026 update
+
+On December 12, 2026 the weak backend branches were covered and the global 80% targets became blocking in CI on both sides (see [How coverage is measured and checked](#how-coverage-is-measured-and-checked) below). Re-measured locally that day on `web-fov` `dev` (`7a3e96e`, `npm run test:coverage`), the backend is at:
+
+| Scope | Lines | Branches | Target met |
+| :--- | :--- | :--- | :--- |
+| Backend, whole codebase | 93.1% | 87.6% | Yes |
+| Backend, critical path | 90.5% | 84.8% | Yes |
+
+`chatSocket.js` is now at 100% of lines, and `mediaServer.mjs` at 84.2% of lines (298 / 354) holds most of the remaining critical-path gap (100 uncovered lines in the December 10 run, 56 on December 12). The frontend figures above are the December 10 measurement; its thresholds became blocking the same day, with no new figure taken.
 
 ### How coverage is measured and checked
 
@@ -153,7 +164,7 @@ Outside the critical path, `chatSocket.js` (74 lines, 0%) is the main reason the
 - The frontend uses Karma and `karma-coverage`. Coverage includes every file under `fov-angular/src/app/` that the specs load.
 - Both reports are uploaded to [Codecov](https://codecov.io/gh/Flexible-Output-View/web-fov) with the `backend` and `frontend` flags, on every Pull Request and every push to `dev`. The badges are in the `web-fov` README.
 - The critical-path figure is computed from the same reports, restricted to the files listed in [section 1](#1-critical-path). When a file joins or leaves the critical path, update both lists.
-- For now, the targets are not a blocking CI check. The reviewer reads the Codecov report on the Pull Request and refuses a change that lowers coverage of a critical-path file. We plan to make them blocking with `coverageThreshold` in `jest.config.js`, `check` in `karma.conf.js`, and Codecov status checks.
+- Since December 12, 2026, the global targets are a **blocking CI check** at 80% on all four metrics (lines, branches, functions, statements): `coverageThreshold` in the backend `jest.config.js`, `check` in the frontend `karma.conf.js`, and Codecov `project` status per flag plus `patch` status in `codecov.yml`. A Pull Request that drops a codebase below 80% fails CI. The 90% / 80% critical-path figures are not wired as their own check yet: the reviewer reads them from the same Codecov report and refuses a change that lowers coverage of a critical-path file (debt item [D6](./code_quality.md#3-technical-debt-log)).
 
 ---
 

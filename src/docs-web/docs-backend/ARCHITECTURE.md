@@ -4,7 +4,7 @@
 
 The FOV Backend is a **modular Express.js REST API** with media streaming capabilities. It separates concerns into:
 - **API Layer**: RESTful routes for data management
-- **Database Layer**: MySQL connection pooling
+- **Database Layer**: Postgres connection pooling (`pg` Pool)
 - **Media Layer**: HLS video streaming (SRT ingest)
 - **Middleware Layer**: CORS, logging, error handling
 
@@ -26,8 +26,8 @@ The FOV Backend is a **modular Express.js REST API** with media streaming capabi
        ┌───────┴────────┐
        │                │
 ┌──────▼─────┐   ┌──────▼─────────┐
-│ MySQL Pool │   │ Media Server    │
-│ (Port 3306)│   │ SRT/HLS        │
+│ Postgres   │   │ Media Server    │
+│ (Port 5432)│   │ SRT/HLS        │
 │            │   │ (Port 9999)     │
 └────────────┘   └─────────────────┘
        │                │
@@ -57,13 +57,13 @@ The FOV Backend is a **modular Express.js REST API** with media streaming capabi
 - NestJS: Excellent but heavier; unnecessary for our current scope
 - Koa: Modern but less mature; Express more stable
 
-### Database: **MySQL 8.0+**
+### Database: **Postgres 18**
 
-**Why MySQL?**
-- Mature, stable, widely-hosted (AWS RDS, DigitalOcean, Linode)
+**Why Postgres?**
+- Mature, stable, widely-hosted (AWS RDS, DigitalOcean, managed Postgres)
 - ACID compliance ensures data integrity
 - Good performance for structured data (users, streams, categories)
-- Connection pooling support (mysql2/promise)
+- Connection pooling support (`pg` Pool)
 - Cost-effective at scale
 
 **Schema Highlights:**
@@ -123,8 +123,8 @@ If PostgreSQL closes the connections while the backend is running, the backend c
 
 **Design Pattern:** **Singleton Pool**
 ```javascript
-const pool = mysql.createPool({...})
-export default { pool, getConnection(), query() }
+const pool = new Pool({...})
+export default { pool, getClient(), query() }
 ```
 
 **Why:**
@@ -192,7 +192,7 @@ Express Middleware (CORS, JSON parse, logging)
     ↓
 Route Handler (async)
     ↓
-Database Query (mysql2/promise)
+Database Query (`pg` Pool)
     ↓
 Response (JSON)
     ↓
@@ -320,7 +320,7 @@ index.js
   ├── cors
   ├── morgan
   ├── db.js
-  │   └── mysql2/promise
+  │   └── pg (Postgres driver)
   ├── routes/
   │   ├── users.js → db.js
   │   ├── streams.js → db.js, fs, path
