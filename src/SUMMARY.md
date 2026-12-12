@@ -15,6 +15,7 @@
 - [Developer Documentation](./developer_docs.md)
   - [Testing Policy](./testing_policy.md)
   - [Code Quality Measurements](./code_quality.md)
+  - [Input Validation and Error Handling](./input_validation.md)
   - [Resilience](./resilience.md)
     - [Anticipated Failure Cases](./resilience/failure_cases.md)
     - [When a Dependency Goes Down](./resilience/dependency_failures.md)

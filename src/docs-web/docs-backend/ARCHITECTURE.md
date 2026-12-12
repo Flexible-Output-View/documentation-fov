@@ -154,7 +154,7 @@ export default { pool, getClient(), query() }
 **Implementation Notes:**
 - Uses async/await for DB calls
 - Error passed to next() middleware
-- Input validation basic; strengthen in security review
+- Input validation in `src/utils/validation.js`
 
 ### `src/routes/streams.js` - Stream Management
 
@@ -223,7 +223,9 @@ Client HLS Player
    ```javascript
    app.use((err, req, res, next) => {
        console.error(err);
-       res.status(err.status || 500).json({ error: err.message });
+       const status = err.status || err.statusCode || 500;
+       // 4xx: the message says what to fix. 5xx: no internal details.
+       res.status(status).json({ error: status < 500 && err.expose !== false ? err.message : 'Internal Server Error' });
    });
    ```
 
@@ -250,17 +252,18 @@ Client HLS Player
 ## 6. Security Architecture
 
 **Current State:**
-- ✅ CORS enabled (configurable)
+- ✅ User registration and login with JWT issuance
+- ✅ Protected routes (`requireAuth` in `src/middleware/auth.js`)
+- ✅ Password hashing (bcrypt)
+- ✅ Input validation on every route that receives data, see [Input Validation and Error Handling](https://flexible-output-view.github.io/documentation-fov/input_validation.html)
+- ✅ Rate limiting, request size limits and security headers (`src/middleware/security.js`)
 - ✅ Morgan request logging
-- ⚠️ No authentication (to be implemented)
-- ⚠️ Basic input validation
-- ⚠️ No rate limiting
+- ⚠️ CORS accepts every origin
+- ⚠️ Malformed requests are logged in full (debt item D21)
 
 **Roadmap:**
-- JWT authentication for protected endpoints
-- Input sanitization (SQL injection prevention)
-- Rate limiting (Express-limiter)
-- HTTPS enforcement in production
+- CORS allowlist in production
+- No passwords or stream keys in the logs
 - Database credentials rotation
 
 See [SECURITY.md](SECURITY.md) for detailed policies.

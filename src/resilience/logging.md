@@ -54,7 +54,7 @@ POST /ffmpeg/register 503 96.017 ms - 34
 | **Refusals without context.** A 503 does not say which stream, nor that all ports are taken. | The team cannot tell who was refused, or why | All ingest ports are taken ([I4](./failure_cases.md#2-ingest-backend-media-server)) |
 | **Viewer-side errors stay in the browser.** | The team does not know when viewers see frozen streams | A stream ends or the server is lost during playback ([V5](./failure_cases.md#4-viewer-side-website-and-player)) |
 
-These problems are tracked in [Code Quality Measurements](../code_quality.md#3-technical-debt-log): D15 for the log format, and D21 for the passwords, the stream key and the error messages sent to clients.
+These problems are tracked in [Code Quality Measurements](../code_quality.md#3-technical-debt-log): D15 for the log format, and D21 for the passwords and the stream key.
 
 ## Using the logs during an incident
 
