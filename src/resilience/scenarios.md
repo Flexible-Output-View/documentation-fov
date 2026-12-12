@@ -1,13 +1,13 @@
 # Resilience Scenarios
 
-> **Last Updated:** December 10, 2026
+> **Last Updated:** December 12, 2026
 
 We broke FOV on purpose in 2 scenarios. For each one, we wrote down what we expected before running it, then recorded what actually happened.
 
 | # | Scenario | Type | Result |
 | :--- | :--- | :--- | :--- |
-| R1 | [Malformed requests to the API and to the stream registration](#r1-malformed-input) | Malformed input | ✅ As expected, but a password ends up in the logs |
-| R2 | [PostgreSQL stops during a live stream](#r2-postgresql-stops-during-a-live-stream) | Service cut off | ❌ The whole backend falls over |
+| R1 | [Malformed requests to the API and to the stream registration](#r1-malformed-input) | Malformed input | ✅ As expected, but a password ends up in the logs (fixed on December 12, 2026 — see the [update](#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)) |
+| R2 | [PostgreSQL stops during a live stream](#r2-postgresql-stops-during-a-live-stream) | Service cut off | ❌ The whole backend falls over (fixed on December 12, 2026 — see the [update](#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)) |
 
 ## Test setup
 
@@ -102,6 +102,23 @@ The development server runs `docker-compose.yml` with `docker-compose.dev.yml`, 
 **Why.** We reproduced it alone. When Docker creates the container, the `tmpfs` mount is writable by everyone (`drwxrwxrwt root`). When Docker **restarts** the same container, the mount comes back as `drwxr-xr-x root`. The backend runs as the `node` user, so it can no longer create its folder.
 
 **Verdict.** ❌ The backend falls over instead of degrading, and every live stream ends (debt item D19). ❌ On the development server, it cannot even restart (debt item D20). ✅ With the production layout, it does come back by itself, 6 seconds after the database.
+
+---
+
+## Update — December 12, 2026: R1 and R2 after the D19/D21 fixes
+
+The December 10 results above are kept as the record of those runs. The two faults they found were fixed together in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258) (debt items D19 and D21). What the fix changes, point by point:
+
+| Check | Before the fix | After the fix |
+| :--- | :--- | :--- |
+| PostgreSQL closes the idle pool connections (`57P01`) | The error has no listener: the process crashes, every FFmpeg stops, Docker restarts the backend in a loop (R2) | `PostgreSQL pool error: ...` is logged on one line and the dead client is dropped; the pool reconnects on the next query |
+| `GET /api/categories` while PostgreSQL is down | 500 | `503 {"error":"Database unavailable"}` |
+| Stream registration (`/api/ffmpeg/register`) and stop while PostgreSQL is down | 500 | `503 {"error":"Database unavailable"}` (a new registration cannot be checked without the database; a stream that is already running is not affected) |
+| HLS playlist of a live stream while PostgreSQL is down | 200 in isolation, but the real backend died before serving anything (R2) | 200: playback never needed the database |
+| Malformed login JSON (`{"password":"...",}`) | 400, and the password written in clear in an 11-line stack trace (R1) | 400 unchanged, and one log line: `POST /api/auth/login 400: Malformed JSON in request body` |
+| Stop request whose stream key cannot be checked | The stream key written in the log | Only the error message is logged; the key never appears |
+
+**How this replay was run.** No Docker was available on the machine used for the fix, so R1/R2 were replayed in a targeted harness instead of with `docker stop`: the real `pg` pool emitting the `57P01` admin-shutdown error, the real categories and media routes against an unreachable database, and the real JSON parser fed with the malformed login body from R1. The same checks are also covered by automated tests in `web-fov` (`db.test.js`, `errorHandler.test.js`, `mediaServer.test.js`; the full backend suite passes, 344 tests). What remains is the full-stack Docker replay of R2 (demo stream running, `docker stop`/`docker start` on `fov-db`) on a dev server — [How to run the scenarios again](#how-to-run-the-scenarios-again) below. D20 is unchanged by this fix.
 
 ---
 

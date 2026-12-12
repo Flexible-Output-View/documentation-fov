@@ -94,7 +94,7 @@ Encoder → SRT Server → FFmpeg → Segmentation → HLS Segments → CDN/Clie
 - Prevents "too many connections" errors
 - Default: 5 connections
 
-If PostgreSQL closes the connections while the backend is running, the backend currently crashes and Docker restarts it. See [When a Dependency Goes Down](../../resilience/dependency_failures.md) and debt item D19 in [Code Quality Measurements](../../code_quality.md#3-technical-debt-log).
+If PostgreSQL closes the connections while the backend is running, the pool logs the error and drops the dead clients (since December 12, 2026, [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258)); DB-backed routes answer 503 while running streams keep playing. See [When a Dependency Goes Down](../../resilience/dependency_failures.md) and debt item D19 in [Code Quality Measurements](../../code_quality.md#3-technical-debt-log).
 
 ---
 
@@ -259,11 +259,10 @@ Client HLS Player
 - ✅ Rate limiting, request size limits and security headers (`src/middleware/security.js`)
 - ✅ Morgan request logging
 - ⚠️ CORS accepts every origin
-- ⚠️ Malformed requests are logged in full (debt item D21)
+- ✅ Errors are logged on one line, without request bodies or stream keys (debt item D21 fixed on December 12, 2026)
 
 **Roadmap:**
 - CORS allowlist in production
-- No passwords or stream keys in the logs
 - Database credentials rotation
 
 See [SECURITY.md](SECURITY.md) for detailed policies.

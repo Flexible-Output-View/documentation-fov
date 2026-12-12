@@ -21,8 +21,9 @@ This document outlines security practices, vulnerabilities, and the roadmap for 
 - Connection pooling (prevents connection exhaustion)
 - HTTP request logging (Morgan)
 
+- Error logs on one line, without request bodies or stream keys ([debt item D21](https://flexible-output-view.github.io/documentation-fov/code_quality.html#3-technical-debt-log) fixed on December 12, 2026, in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258))
+
 ### ⚠️ Partially Implemented
-- Logs: malformed requests are logged in full, passwords included, and one message logs a stream key ([debt item D21](https://flexible-output-view.github.io/documentation-fov/code_quality.html#3-technical-debt-log))
 - Invalid values: a few of them answer 500 instead of 400 or 404 ([debt item D24](https://flexible-output-view.github.io/documentation-fov/code_quality.html#3-technical-debt-log))
 - HTTPS: the HSTS header is sent, but TLS itself depends on the reverse proxy placed in front of `nginx`
 
@@ -37,7 +38,7 @@ This document outlines security practices, vulnerabilities, and the roadmap for 
 
 #### 1. Passwords and Stream Keys in the Logs
 **Impact**: Anyone who can read the server logs can read a password sent in a malformed request
-**Fix**: Stop logging request bodies and stream keys (debt item D21)
+**Fixed** on December 12, 2026 ([web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258)): malformed requests are logged on one line without the body, the stop endpoint no longer logs the stream key, and 5xx answers are generic. When PostgreSQL is unreachable, DB-backed routes answer `503 Database unavailable` while HLS playback keeps running (debt item D19).
 
 #### 2. SQL Injection Risk (Low due to parameterized queries)
 **Current Status**: Using parameterized queries with `?` placeholders rewritten to Postgres `$n` in `src/db.js`
