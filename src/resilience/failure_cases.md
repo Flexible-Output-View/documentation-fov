@@ -1,6 +1,6 @@
 # Anticipated Failure Cases
 
-> **Last Updated:** December 10, 2026
+> **Last Updated:** December 12, 2026
 
 This page lists the failures we planned for, part of the chain by part of the chain. For each one, it says what the system does, what the user sees, and what gets written to the logs.
 
@@ -8,6 +8,8 @@ This page lists the failures we planned for, part of the chain by part of the ch
 - **From the code** means the behavior comes from reading the code on `dev` on December 10, 2026 (`web-fov` `74084ea`, `obs-studio-fov` `b53eead82`) and was not reproduced.
 
 The observed cases were tested on `web-fov` `7c35132`. Later that day, PR [#219](https://github.com/Flexible-Output-View/web-fov/pull/219) moved the ingest routes from `/ffmpeg/...` to `/api/ffmpeg/...`, and put an `nginx` reverse proxy in front of the backend. That change only moved the routes, so the behaviors below are unchanged. This page uses the current routes.
+
+On December 11, PR [#244](https://github.com/Flexible-Output-View/web-fov/pull/244) tightened the checks on incoming data. It changed two cases, A3 and A7, updated here. Every rule is in [Input Validation and Error Handling](../input_validation.md).
 
 For observed cases, log lines are copied from the test run. For the other cases, they are the messages written in the code. Where a line shows `<...>`, the value depends on the request. To find the logs, see [Logs](./logging.md).
 
@@ -58,11 +60,11 @@ The backend checks the stream key, picks one of its 12 SRT ports (9999 to 10010)
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Request body is not valid JSON | Refuses with 400 and the parser's message | The website always sends valid JSON. Other clients (scripts, modified apps) get the error message. | The full stack trace **and the raw body, passwords included** (debt item D21) | Observed |
 | A2 | Missing or invalid fields (username, email, password) | Refuses with 400 and one message per field | The registration form checks empty fields, the password confirmation and the password length itself. Other refusals from the server are shown together in one message above the button. | `POST /api/auth/register 400` | API answer observed. Form from the code. |
-| A3 | Body larger than 6 MB | Refuses with `413 {"error":"request entity too large"}` before reading it | The website checks image sizes itself (2 MB and 4 MB) before sending, so only other clients get this error | `PayloadTooLargeError: request entity too large` with a stack trace | Observed |
+| A3 | Body larger than 100 KB, or 9 MB on the two routes that receive images (6 MB everywhere before PR #244) | Refuses with `413 {"error":"request entity too large"}` before reading it | The website checks image sizes itself (2, 4 or 5 MB depending on the image) and reduces them before sending, so only other clients get this error | `PayloadTooLargeError: request entity too large` with a stack trace | Observed |
 | A4 | Unknown stream, user or category, including injection attempts such as `1 OR 1=1` | 404 | "Not live" page or "not found" message | `GET /api/categories/1%20OR%201=1 404` | Observed |
 | A5 | Missing, invalid or expired login token | 401 | The site logs the user out and opens the login page | `GET /api/users/me 401` | From the code |
 | A6 | Username or email already used | `409 {"error":"Username or email already exists"}` | The registration form shows the server's message, in English: "Username or email already exists" | `POST /api/auth/register 409` | From the code |
-| A7 | Any other server error | 500 with the error's own message, which can expose internal details (D21) | A generic error, or an empty section | The error and its stack trace | Observed |
+| A7 | Any other server error | 500 with a generic `{"error":"Internal Server Error"}` (before PR #244, the error's own message was sent) | A generic error, or an empty section | The error and its stack trace | Observed |
 | A8 | PostgreSQL is not reachable when the backend starts | The backend exits. Docker restarts it every few seconds until the database answers. | The site shows "no live" and "cannot connect" messages (V1, V2) | `Unable to start backend: Error: getaddrinfo ENOTFOUND fov-db`, once per attempt | Observed |
 | A9 | PostgreSQL stops while the backend is running | **The backend crashes**, even for features that do not need the database, such as video playback (debt item D19). Then it behaves as A8. | Everything is down, and live streams end | `💥 Uncaught exception: error: terminating connection due to administrator command` | Observed |
 | A10 | Twitch returns an error (tested: our credentials are refused) | Answers 500 for top categories. Everything else works. If Twitch does not answer at all, the request has no time limit of our own. | The "Catégories populaires" section stays empty, with no message | `Error getting Twitch token: <error>`, then 2 more lines for the same failure | Observed |

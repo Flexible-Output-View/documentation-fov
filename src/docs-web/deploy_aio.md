@@ -61,7 +61,7 @@ docker compose up -d --build
 Use this option for a faster deployment using pre-built images where available. Because you are not cloning the repository, ensure you have `docker-compose.yml`, `nginx.conf.template`, and `fovwebdb.sql` in your working directory.
 
 1. **Create your environment file:**
-Create an `.env` file in your directory and populate it with the required variables (see [Reference](environment-variables-reference)).
+Create an `.env` file in your directory and populate it with the required variables (see [Reference](#environment-variables-reference)).
 2. **Create media directories and assign permissions:**
 
 ```bash

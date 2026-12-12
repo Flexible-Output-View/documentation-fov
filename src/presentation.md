@@ -54,6 +54,22 @@ The project is built on three core pillars:
 *   🌱 **Resource Optimization:** Implements advanced backend performance tuning to minimize CPU, memory, and bandwidth consumption.
 *   🛡️ **Quality Assurance:** Backed by automated GitHub Actions CI/CD pipelines running unit tests, static code analysis, and multi-platform builds.
 
+## What FOV Does Not Do
+
+FOV is a student project, not a finished service. Before you use it, you should know that:
+
+*   **You cannot stream with standard OBS Studio.** It sends one mixed video. FOV needs separate tracks, so streamers must use FOV Software.
+*   **Streams are live only.** The website has no replay and no recording: the video files are deleted when the stream ends. Streamers can [record on their own computer](./user_guide/multitrack_recording.md).
+*   **Chat messages are not saved.** A viewer who arrives later does not see the earlier ones, and there are no moderation tools.
+*   **The video quality is not adapted to each viewer.** Viewers receive every track as the streamer sent it, so a slow connection can struggle with several tracks.
+*   **It is not built for large audiences.** Everything runs on one server, with 12 streams at most at the same time. [fovapp.live](https://fovapp.live) is a demo.
+*   **It is not instant.** Viewers are about 5 seconds behind the streamer.
+*   **Live streams stop if the backend restarts.** The streamer has to start again ([issue #112](https://github.com/Flexible-Output-View/web-fov/issues/112)).
+*   **The website is in French only** for now ([issue #64](https://github.com/Flexible-Output-View/web-fov/issues/64)).
+*   **The applications are not signed**, so Windows and macOS show a warning when you install them. Macs with an Intel processor are not supported.
+
+The problems we know about are listed in our [technical debt log](./code_quality.md#3-technical-debt-log).
+
 ---
 
 ## Documentation

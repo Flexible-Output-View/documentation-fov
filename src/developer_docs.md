@@ -12,6 +12,9 @@ Welcome to the FOV Developer Documentation! This section provides comprehensive 
 * **[Code Quality Measurements](./code_quality.md)**
   Quality measured at the start and at the end, the rules we apply, and our technical debt.
 
+* **[Input Validation and Error Handling](./input_validation.md)**
+  The data FOV receives from outside, how it is checked, and what happens when it is invalid.
+
 * **[Resilience](./resilience.md)**
   How FOV behaves when something breaks: anticipated failures, dependency outages, scenarios we ran on purpose, and logs.
 
