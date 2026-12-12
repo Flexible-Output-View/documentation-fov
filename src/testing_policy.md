@@ -1,6 +1,6 @@
 # Testing Policy
 
-> **Last Updated:** December 10, 2026
+> **Last Updated:** December 12, 2026
 
 This page explains how the FOV team tests its software: what we protect first, which kind of test goes where, what stays manual, the coverage we aim for, and the conventions every contributor follows.
 
@@ -99,7 +99,7 @@ Every push and Pull Request runs the automated tests through GitHub Actions. See
 
 | Manual check | Why it is not automated |
 | :--- | :--- |
-| Real playback in real browsers and devices, desktop and mobile | Decoder failures depend on the browser, the machine and the GPU. The failure behind issue [#227](https://github.com/Flexible-Output-View/web-fov/issues/227) never appeared in 50 automated loads in Chrome and Firefox. Unit tests cover how we handle these errors, but not the errors themselves. |
+| Real playback in real browsers and devices, desktop and mobile | Decoder failures depend on the browser, the machine and the GPU. The failure behind internal issue #227 never appeared in 50 automated loads in Chrome and Firefox. Unit tests cover how we handle these errors, but not the errors themselves. |
 | Perceived sync between tracks and end-to-end latency | We target less than 50 ms between tracks and about 5 s of latency. Measuring this needs real streams and real screens. We track it with the benchmarks in [Research and Development](./r&d.md). |
 | Drag, resize and touch gestures on real devices | Unit tests check the layout math. Whether moving a track with a mouse or a finger feels right can only be judged by a person. |
 | Configuring sources and tracks in the OBS fork's interface on Windows, macOS and Linux | The end-to-end test runs OBS headlessly with a prepared configuration. It does not go through the interface. |
@@ -126,7 +126,7 @@ The end-to-end test stops at the API: it checks that the stream and its tracks a
 
 - **80% overall.** Above 80%, the remaining lines are mostly logging, defensive branches and Angular wiring: covering them costs a lot and catches very little. Below 80%, whole features can go untested without anyone noticing. 80% is reachable with our current effort. The frontend is already above it, and the backend is half a point away.
 - **90% on the critical path.** This is where a bug stops the product, so we spend the extra effort here first. We do not aim for 100%. Part of this code talks to browser media APIs (MediaSource, hls.js) or to FFmpeg processes. The end-to-end test and manual checks cover that part more reliably than mocks.
-- **80% of branches on the critical path.** Media and ingest code is mostly error handling: decoder failures, missing tracks, network drops. Line coverage alone can hide an untested error path, and those paths caused the regressions documented in [Regressions Caught by Tests](./docs-web/regressions.md).
+- **80% of branches on the critical path.** Media and ingest code is mostly error handling: decoder failures, missing tracks, network drops. Line coverage alone can hide an untested error path, and those paths caused player bugs documented in [Part 2 of Regressions Caught by Tests](./docs-web/regressions.md#part-2-bugs-found-by-hand-now-covered-by-tests).
 
 ### Current figures
 

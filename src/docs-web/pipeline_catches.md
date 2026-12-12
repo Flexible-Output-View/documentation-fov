@@ -1,14 +1,18 @@
 # Broken Changes Stopped by the Pipeline
 
-> **Last Updated:** December 9, 2026
+> **Last Updated:** December 12, 2026
 
 This page documents a real case where the [CI pipeline](./continuous_integration.md) of `web-fov` failed on a broken change, and that change did not reach `dev` until it was fixed.
 
 ## How the pipeline stops a change
 
-The `dev` and `main` branches have **no branch protection** on GitHub: GitHub does not technically block a merge when a check fails. What stops a broken change is the team rule set in the [Contribution Guidelines](../contributing.md#pr-requirements--review-policy): a Pull Request is only merged once the CI pipeline has passed. Every check of every push to a Pull Request is visible on the Pull Request, and nobody merges while one is red.
+What stops a broken change is a **team rule**, set in the [Contribution Guidelines](../contributing.md#pr-requirements--review-policy): a Pull Request is only merged once the CI pipeline has passed. Every check of every push to a Pull Request is visible on the Pull Request.
 
-The case below shows this rule at work. Times are in Paris time (CET).
+**GitHub does not enforce this rule.** As of December 12, 2026, `main` has a ruleset that requires a Pull Request, but no approval and no passing check. `dev` has no required check either. So GitHub does not block a merge when a check is red.
+
+The rule was not followed on October 1, 2026: `dev` was merged into `main` (PR [#71](https://github.com/Flexible-Output-View/web-fov/pull/71)) while the Angular Tests were red, and v1.2 was released with the bug they had caught. See [Regression 1](./regressions.md#regression-1-streams-with-no-tracks-listed-again).
+
+The case below shows the rule at work. Times are in Paris time (CET).
 
 | Change | Check that failed | Outcome |
 | :--- | :--- | :--- |
