@@ -8,6 +8,7 @@
   - [Configuring streaming settings](./user_guide/stream-settings.md)
   - [Local multitrack recording](./user_guide/multitrack_recording.md)
 - [Roadmap](./roadmap.md)
+- [Scope of Opening](./scope_of_opening.md)
 - [Contribution Guidelines & Project Organization](./contributing.md)
   - [Code of Conduct](./CODE_OF_CONDUCT.md)
   - [Code Review](./code_review.md)
