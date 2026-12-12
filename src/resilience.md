@@ -38,3 +38,5 @@ We tested on December 10, 2026, on `web-fov` `dev` (`7c35132`), on a local copy 
 | A password sent in a malformed request is written in clear in the logs, and one error message logs a stream key | D21 |
 | A stream that is registered but never receives video keeps its ingest port, with no time limit | D22 |
 | When a stream stops or the server is lost, the viewer keeps seeing "EN DIRECT" on a frozen image, with no message | D23 |
+
+**Update — December 12, 2026:** D19 and D21 are fixed in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258) (see the [update in Resilience Scenarios](./resilience/scenarios.md#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)). D20, D22 and D23 remain open.

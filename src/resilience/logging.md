@@ -46,15 +46,15 @@ POST /ffmpeg/register 503 96.017 ms - 34
 
 | Problem | Effect | Seen when |
 | :--- | :--- | :--- |
-| **Passwords and stream keys in the logs.** On malformed JSON, the raw request body is logged, passwords included. When a stop request cannot check its stream key (for example while the database is down), the key itself is logged (`mediaServer.mjs`, `Failed to resolve stream key for stop <key>`). | Anyone who can read the logs can read passwords, or stream with someone else's key | Passwords: [R1](./scenarios.md#r1-malformed-input), malformed input. Stream key: from the code. |
+| **Passwords and stream keys in the logs (fixed on December 12, 2026).** Before the fix, on malformed JSON the raw request body was logged, passwords included, and when a stop request could not check its stream key (for example while the database is down), the key itself was logged (`mediaServer.mjs`, `Failed to resolve stream key for stop <key>`). | Before the fix, anyone who can read the logs could read passwords, or stream with someone else's key | Passwords: [R1](./scenarios.md#r1-malformed-input), malformed input. Stream key: from the code. |
 | **No time in the line itself.** Times only come from Docker. | Logs copied out of Docker lose their time | All |
 | **FFmpeg progress floods the backend log.** FFmpeg writes a line per segment and a progress line every second, for each stream. | Real events are lost among the FFmpeg lines | All |
-| **Stack traces for client errors.** A malformed request (400) produces 17 lines. | Client mistakes look like server failures | [R1](./scenarios.md#r1-malformed-input), malformed input |
+| **Stack traces for client errors (fixed for API errors on December 12, 2026).** Before the fix, a malformed request (400) produced 17 lines; the central error handler now logs one line. | Client mistakes looked like server failures | [R1](./scenarios.md#r1-malformed-input), malformed input |
 | **The same failure logged several times.** A Twitch failure is logged 3 times. | One incident looks like three | Twitch refuses our credentials ([A10](./failure_cases.md#3-api-and-data)) |
 | **Refusals without context.** A 503 does not say which stream, nor that all ports are taken. | The team cannot tell who was refused, or why | All ingest ports are taken ([I4](./failure_cases.md#2-ingest-backend-media-server)) |
 | **Viewer-side errors stay in the browser.** | The team does not know when viewers see frozen streams | A stream ends or the server is lost during playback ([V5](./failure_cases.md#4-viewer-side-website-and-player)) |
 
-These problems are tracked in [Code Quality Measurements](../code_quality.md#3-technical-debt-log): D15 for the log format, and D21 for the passwords and the stream key.
+These problems are tracked in [Code Quality Measurements](../code_quality.md#3-technical-debt-log): D15 for the remaining log format problems, and D21 for the passwords and the stream key (fixed on December 12, 2026, in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258)).
 
 ## Using the logs during an incident
 
