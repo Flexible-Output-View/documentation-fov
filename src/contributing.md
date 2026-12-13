@@ -151,7 +151,7 @@ Pull requests (PRs) are **mandatory** for introducing changes into `dev`.
 * **CI Validation:** The automated CI pipeline must complete successfully.
 
 See [Code Review](./code_review.md) for how reviews are written in practice,
-including a real “Request changes” case (PR #248 in `web-fov`) and why a bare
+including two real “Request changes” cases (PRs #46 and #248 in `web-fov`) and why a bare
 “lgtm” approval is not considered a review.
 
 ### Response Time & Review SLA

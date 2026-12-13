@@ -156,8 +156,11 @@ On December 12, all 333 backend unit tests passed, along with the 7 integration 
 
 ## Known gaps
 
+One gap found during this check is now closed: an invalid JSON request was written to the logs in full, passwords included. Since [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258), merged into `dev` on December 12, 2026, the log keeps one line without the content of the request (debt item [D21](./code_quality.md#3-technical-debt-log)).
+
 | Gap | Effect | Tracked in |
 | :--- | :--- | :--- |
+| The three ❌ cases above: numbers too big, null characters (login, email, search) and invalid `Host` headers | The client gets a 500 instead of a clear message. Nothing is saved and the backend keeps running. | [D24](./code_quality.md#3-technical-debt-log) |
 | A registered stream that never sends video keeps its port | 12 of them block new streams | [D22](./code_quality.md#3-technical-debt-log) |
 | The content of the Twitch answer is not checked, and the request has no time limit of our own | An unexpected answer gives a 500, and a slow one makes the section wait | [A10](./resilience/failure_cases.md#3-api-and-data) |
 | The stream key is checked when the stream is registered, not on the video connection itself | FFmpeg accepts the first sender that connects to the port | This page |

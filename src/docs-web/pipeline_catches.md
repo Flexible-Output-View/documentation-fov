@@ -1,18 +1,26 @@
 # Broken Changes Stopped by the Pipeline
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
 This page documents a real case where the [CI pipeline](./continuous_integration.md) of `web-fov` failed on a broken change, and that change did not reach `dev` until it was fixed.
 
 ## How the pipeline stops a change
 
-What stops a broken change is a **team rule**, set in the [Contribution Guidelines](../contributing.md#pr-requirements--review-policy): a Pull Request is only merged once the CI pipeline has passed. Every check of every push to a Pull Request is visible on the Pull Request.
+Two things stop a broken change. The first is a **team rule**, set in the [Contribution Guidelines](../contributing.md#pr-requirements--review-policy): a Pull Request is only merged once the CI pipeline has passed. Every check of every push to a Pull Request is visible on the Pull Request.
 
-**GitHub does not enforce this rule.** As of December 12, 2026, `main` has a ruleset that requires a Pull Request, but no approval and no passing check. `dev` has no required check either. So GitHub does not block a merge when a check is red.
+The second is **GitHub itself, on `main`**. Since December 12, 2026 ([web-fov PR #257](https://github.com/Flexible-Output-View/web-fov/pull/257)), a ruleset blocks the merge of a Pull Request into `main` until it has 1 approval and these 3 checks are green:
 
-The rule was not followed on October 1, 2026: `dev` was merged into `main` (PR [#71](https://github.com/Flexible-Output-View/web-fov/pull/71)) while the Angular Tests were red, and v1.2 was released with the bug they had caught. See [Regression 1](./regressions.md#regression-1-streams-with-no-tracks-listed-again).
+- `test-and-lint`: backend tests and ESLint
+- `test`: Angular tests
+- `FOV - E2E Integration Test`: the end-to-end test
 
-The case below shows the rule at work. Times are in Paris time (CET).
+The `master` branch of `obs-studio-fov` has the same kind of ruleset: 1 approval and 4 green checks, the builds on Linux, Windows and macOS and the end-to-end test.
+
+**On `dev`, GitHub does not block a merge** when a check is red: only the team rule applies there (debt item [D11](../code_quality.md#3-technical-debt-log)). A broken change merged into `dev` still cannot reach `main`.
+
+Before this ruleset, the team rule was not always followed. On October 1, 2026, `dev` was merged into `main` (PR [#71](https://github.com/Flexible-Output-View/web-fov/pull/71)) while the Angular Tests were red, and v1.2 was released with the bug they had caught. See [Regression 1](./regressions.md#regression-1-streams-with-no-tracks-listed-again). Today, GitHub would refuse this merge.
+
+The case below shows the team rule at work, on `dev`. Times are in Paris time (CET).
 
 | Change | Check that failed | Outcome |
 | :--- | :--- | :--- |
