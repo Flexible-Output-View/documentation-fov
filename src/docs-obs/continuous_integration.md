@@ -1,6 +1,6 @@
 # Continuous Integration
 
-> **Last Updated:** November 13, 2026
+> **Last Updated:** December 13, 2026
 
 To ensure the code quality and cross-platform reliability of the FOV software (`obs-studio-fov`), we use several GitHub Actions workflows and code analysis tools.
 
@@ -11,6 +11,7 @@ This document presents the Continuous Integration (CI) setup used by our reposit
 | Workflow | Trigger(s) | Runner | Purpose |
 | --- | --- | --- | --- |
 | **Commit Lint** | Push (excl. `ga-ignore-*`) | GitHub-hosted (`ubuntu-latest`) | Enforces commit message standards |
+| **FOV Formatting** | Push, Pull Request | GitHub-hosted (`ubuntu-24.04`) | Checks the FOV C/C++ files with clang-format 19.1.1 |
 | **Linux CI & Analysis** | Push, Pull Request | Self-hosted (`linux`, `x64`, `ubuntu`) & GitHub-hosted | Builds Linux binaries, runs Cppcheck & CodeChecker |
 | **Windows & macOS Builds** | Push | Self-hosted (`windows`, `x64`) & GitHub-hosted (`macos-15`) | Compiles multi-platform release binaries |
 | **Flatpak Build** | Push (`dev`, `master`, `flatpak`, tags) | Container (`flathub-infra`) on Ubuntu | Packages the Linux application as a Flatpak bundle |
@@ -33,6 +34,19 @@ Verifies that every commit message adheres to our formatting guidelines.
   * **Success:** Commit messages follow the required format.
   * **Failure:** Commit messages violate the standard and the job fails.
 
+
+### Formatting
+
+[![FOV Formatting](https://github.com/Flexible-Output-View/obs-studio-fov/actions/workflows/fov-format.yml/badge.svg)](https://github.com/Flexible-Output-View/obs-studio-fov/actions/workflows/fov-format.yml)
+
+Checks that the C/C++ files written by FOV follow the fork's `.clang-format`.
+
+* **Triggers:** Every push and Pull Request.
+* **Runner:** GitHub-hosted (`ubuntu-24.04`).
+* **Target:** Installs clang-format 19.1.1 and runs `./.github/scripts/FOV/check_clang_format.sh` on the `flexible-output-view` plugin and `frontend/utility/FOVSystem.*`.
+* **Results:**
+  * **Success:** All 8 FOV files are already formatted (0 differences).
+  * **Failure:** At least one file needs a formatting change. Run clang-format 19 locally before pushing.
 
 ### Static Analysis
 

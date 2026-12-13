@@ -1,6 +1,6 @@
 # Code Quality Measurements
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
 This page records the quality of the FOV code at three points: at the start of our quality work, and before and after the quality fixes of December 10, 2026. It also lists the rules we apply, the exceptions we chose, and the technical debt we know about.
 
@@ -99,7 +99,8 @@ Coverage readings over time:
 | Frontend coverage, local | `cd fov-angular && npx ng test --watch=false --code-coverage` |
 | Coverage of a commit, Codecov | `https://api.codecov.io/api/v2/github/Flexible-Output-View/repos/web-fov/commits/<full commit hash>` |
 | OBS fork, static analysis | `cppcheck --enable=all --check-level=exhaustive --language=c++` with the suppressions listed in [section 2](#obs-fork-cppcheck), on the FOV `.cpp` files. Their headers are analysed through them, as in the CI. |
-| OBS fork, formatting | `clang-format-19 --dry-run` on the FOV files, with the fork's `.clang-format` |
+| Frontend formatting | `cd fov-angular && npm run format:check` |
+| OBS fork, formatting | `clang-format-19 --dry-run --Werror` on the FOV files, with the fork's `.clang-format`; the CI runs `.github/scripts/FOV/check_clang_format.sh` |
 
 ### What we fixed between October 7 and December 10
 
@@ -119,7 +120,7 @@ Coverage readings over time:
 Two measures were worse on `dev` on December 10, before the fixes, than at the baseline. Both were fixed the same day (see the next section).
 
 - **Frontend build warnings, 4 to 8.** The player and profile pages gained features (layout saving, visibility labels, settings), which grew the initial bundle from 1.13 MB to 1.25 MB and pushed 4 more component stylesheets over the 4 kB budget.
-- **OBS fork formatting, 6 to 8.** New code in `fov_service.hpp` and `FOVSystem.hpp` was merged unformatted, because no FOV workflow runs clang-format (debt item [D9](#3-technical-debt-log)).
+- **OBS fork formatting, 6 to 8.** New code in `fov_service.hpp` and `FOVSystem.hpp` was merged unformatted, because no FOV workflow ran clang-format at the time (debt item [D9](#3-technical-debt-log), fixed on December 13, 2026).
 
 ### What we fixed on December 10
 
@@ -148,6 +149,13 @@ In `obs-studio-fov`, merged into `dev` by PR [#75](https://github.com/Flexible-O
 
 The changed files compile with g++ and clang++ (`-fsyntax-only`). On `7d47e0025`, the CI passes the Linux build, cppcheck, CodeChecker, the Flatpak build, the integration test and the commit lint. The Windows and macOS builds pass too.
 
+### What we fixed on December 13
+
+- **Frontend formatting is checked in CI.** Prettier 3 is configured in `fov-angular/.prettierrc.json`, the whole `src/` tree was formatted once, and `angular-tests.yml` now runs `npm run format:check`.
+- **OBS fork formatting is checked in CI.** `fov-format.yml` runs clang-format 19.1.1 on the FOV files on every push and Pull Request (debt item D9).
+- **Backend logs are structured.** `backend/src/logger.js` writes ISO 8601 timestamps, levels and components; a request logger adds the request id, status and duration; FFmpeg progress is hidden at the default level (debt item D15).
+- **Invalid values no longer answer 500.** Category and stream numbers too big for PostgreSQL answer 404, null characters are refused in the login, the email and the search, and an invalid `Host` header answers 400 (debt item D24).
+
 ---
 
 ## 2. Rules
@@ -170,13 +178,13 @@ The backend uses ESLint 8 with `eslint:recommended` plus the rules below (`backe
 
 | Exception | Where | Reason |
 | :--- | :--- | :--- |
-| `no-console` only **warns**, and allows `console.log`, `console.warn` and `console.error` | `.eslintrc.json` | The backend runs in Docker and logs to standard output, which `docker compose logs` collects. We have no logging library yet (debt item [D15](#3-technical-debt-log)). |
+| `no-console` only **warns**, and allows `console.log`, `console.warn` and `console.error` | `.eslintrc.json` | `backend/src/logger.js` is now the only module that writes to the console. It needs these calls to send `INFO`/`DEBUG` to standard output and `WARN`/`ERROR` to standard error, which `docker compose logs` collects (debt item [D15](#3-technical-debt-log), fixed on December 13, 2026). |
 | `no-unused-vars` ignores arguments starting with `_` | `.eslintrc.json` | Express recognizes an error handler by its 4 arguments `(err, req, res, next)`, even when `next` is not used. The `_` prefix marks these arguments as intentionally unused. |
 | `// eslint-disable-next-line` on the error handler | `backend/src/index.js`, line 36 | Same Express constraint. Renaming `next` to `_next` would make this exception unnecessary (debt item [D13](#3-technical-debt-log)). |
 
 ### Frontend: TypeScript and Angular
 
-The frontend has no linter. Its quality rules come from the compiler, so any violation stops the build:
+The frontend has no linter (debt item [D2](#3-technical-debt-log)). Its quality rules come from the compiler, so any violation stops the build:
 
 | Rule | Setting | Why |
 | :--- | :--- | :--- |
@@ -187,6 +195,8 @@ The frontend has no linter. Its quality rules come from the compiler, so any vio
 | `.editorconfig` | UTF-8, 2 spaces, single quotes in `.ts`, final newline, no trailing spaces | One style across editors |
 
 No compiler rule is disabled, and the code contains no `@ts-ignore` or `@ts-expect-error`.
+
+Formatting is checked separately by Prettier 3 (`fov-angular/.prettierrc.json`): single quotes, 120 columns, 2-space indentation, and the Angular parser for templates. The CI runs `npm run format:check` on every push that touches `fov-angular/**` and on every Pull Request to `main` or `dev`, and fails on any difference. Developers run `npm run format` to apply the same rules.
 
 ### Frontend: exceptions we chose
 
@@ -213,7 +223,7 @@ A commit lint runs on every push. It checks that the last 10 commit messages con
 
 ### OBS fork: formatting
 
-FOV code follows the fork's `.clang-format`, inherited from OBS Studio, with clang-format 19, the version OBS Studio requires.
+FOV code follows the fork's `.clang-format`, inherited from OBS Studio, with clang-format 19.1.1, the version OBS Studio requires. The `FOV Formatting` workflow (`.github/workflows/fov-format.yml`) runs `.github/scripts/FOV/check_clang_format.sh` on every push and Pull Request. The script checks the 8 C/C++ files written by FOV (the `flexible-output-view` plugin and `frontend/utility/FOVSystem.*`) with `clang-format --dry-run --Werror`, and fails on any difference. The rest of the fork is upstream OBS code and is not checked.
 
 ### OBS fork: cppcheck
 
@@ -254,13 +264,13 @@ Costs are rough estimates in person-days for one team member.
 | D6 | **Critical-path coverage (90%) measured but not enforced**: on December 10 the backend was at 79.5% of lines in a local run (target 80%; 76.75% on Codecov) and 81.3% on the critical path (target 90%); the frontend met its targets that day (98.1% overall, 99.3% critical path). On December 12 the weak backend branches were covered and the global 80% targets became blocking (`jest.config.js`, `karma.conf.js`, Codecov): backend 93.1% of lines overall, 90.5% of lines and 84.8% of branches on the critical path in a local run. What remains is the uncovered code outside the critical path, and no blocking check on the 90% figure itself. | The critical path is protected today, but a later regression of the 90% figure would not fail CI | `mediaServer.mjs` (84.2% of lines) holds most of the remaining critical-path gap. See the [Testing Policy](./testing_policy.md#current-figures). | 3 to 5 days for the remaining uncovered code, plus 0.5 day to make the critical-path figure blocking |
 | D7 | **`fov-player.component.ts` is 2,116 lines**: one component loads tracks, syncs them, recovers from errors, and handles layout and audio | Hard to review and to change safely | It is the heart of the product and works. Splitting it into services was risky without better test coverage first (D6). That prerequisite is now met for this file: 99.63% of its lines are covered in a local run since December 10. | 3 to 5 days |
 | D8 | **3 review findings on SRT registration not addressed** (`mediaServer.mjs`, reported by CodeRabbit on PR #212): a single-word SRT host name is always replaced by `127.0.0.1`; the readiness check only verifies that the UDP port is taken, not that our FFmpeg process took it; a failed registration can delete the state of a newer registration of the same stream | Rare, but they can break stream ingest, which is on the critical path | They appear only in unusual setups (custom host names, port conflicts, two registrations at the same time) that we have not met. | 1 day |
-| D9 | **OBS fork formatting not checked in CI**: 0 clang-format differences in FOV files since December 10, but nothing prevents new ones | The style drifts: 6 differences in October, 8 on December 10 before the fix | No FOV workflow runs the upstream format check. | 0.5 day |
+| D9 | **OBS fork formatting not checked in CI**: **fixed on December 13, 2026**. `fov-format.yml` runs clang-format 19.1.1 on the 8 FOV C/C++ files on every push and Pull Request; 0 differences remain. | The style had drifted: 6 differences in October, 8 on December 10 before the fix. A new difference now fails the workflow. | — | Was estimated at 0.5 day |
 | D10 | **cppcheck only blocks `error` and `warning` findings**: style and performance findings never fail the job, and only files changed by the last commit are checked. 2 style findings remain: `useStlAlgorithm` on the two loops of `getTrackedAudioSources` and `getTrackedVideoSources` (`FOVSystem.cpp`, lines 865 and 880). The 4 others were fixed on December 10. | Style and performance findings, like the 4 fixed on December 10, can be merged without anyone noticing | The CI also checks the upstream OBS files we change, and they carry their own style findings. Blocking on every severity would fail on code we do not own. | 0.5 day: replace the 2 loops with `std::transform`, then block every severity on FOV files only |
 | D11 | **No required checks on `dev` and `main`** (`web-fov`) | A red pipeline does not technically block a merge. It relies on the team rule (see [Broken Changes Stopped by the Pipeline](./docs-web/pipeline_catches.md)). | `main` already requires a Pull Request, but required checks were never turned on. | 1 hour |
 | D12 | **Commit lint is loose and inconsistent**: the pattern is not anchored, so a message passes if it contains a prefix anywhere. The allowed prefixes differ between `web-fov` (`DOCS`, `FEAT`), `obs-studio-fov` (`DOC`, no `FEAT`) and the Contribution Guidelines (`DOC`, no `FEAT`). | Commit history is harder to read and filter | Low impact so far. | 1 hour |
 | D13 | **4 unneeded `eslint-disable` comments**: 3 in tests already covered by the `_` exception, and 1 in `index.js` that renaming `next` to `_next` would remove | Exceptions that hide nothing make real ones harder to spot | Found during this measurement. | 15 minutes |
 | D14 | **The end-to-end test does not open the stream in a browser** | Playback, the most fragile part of the product, is only covered by unit tests and manual checks | It needs a browser with real media decoding in CI. See the [Testing Policy](./testing_policy.md#known-gap). | 2 to 3 days |
-| D15 | **Backend logs are not structured**: plain `console.log` calls, with no time in the line, no component or request identifier, FFmpeg progress flooding the output, and some failures logged several times (see [Logs](./resilience/logging.md)) | Incidents are slow to understand: during our [resilience tests](./resilience.md), real events were lost among the FFmpeg output | Docker adds a time to each line, and reading the raw output was enough until our first resilience tests. The target format is defined in [Logs](./resilience/logging.md#the-format-we-are-moving-to). | 1 day |
+| D15 | **Backend logs are not structured**: **fixed on December 13, 2026**. Every line now starts with an ISO 8601 UTC timestamp, a level and a component (`api`, `ingest`, `db`, `chat`, `twitch`, `server`); API lines carry a request id and duration; FFmpeg progress goes to `debug` (off by default) while its errors stay at `ERROR`; a failure is logged once (see [Logs](./resilience/logging.md)) | Incidents were slow to understand: during our [resilience tests](./resilience.md), real events were lost among the FFmpeg output | — | Was estimated at 1 day |
 | D16 | **Dependency-Track only sees npm packages**: not the OS packages of the Docker images, nor `demo-publisher` | Vulnerabilities in the images (FFmpeg, Node.js, nginx) are not tracked | Needs a separate image SBOM (for example with `syft`) in the build workflow. | 1 day |
 | D17 | **`web-fov` CI actions run on Node.js 20**, which GitHub has deprecated (`actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`) | The workflows will break when GitHub removes Node.js 20 | GitHub currently forces them onto Node.js 24 with a warning, so nothing fails yet. | 1 hour |
 | D18 | **Outdated backend documentation**: the copies of the backend pages in this documentation (`docs-web/docs-backend/`) diverged from `web-fov` (`DOCUMENTS/`): they still presented MySQL/`mysql2` and an early project state while the backend uses PostgreSQL/`pg`, and some pages are missing or cut down (the backend Security page was a one-line stub here). The database, driver and coverage-enforcement statements were realigned on December 12, 2026; finishing the realignment (missing pages, remaining divergences) is what is left | New contributors can be misled by the older copy | The [Testing Policy](./testing_policy.md) and recent pages take precedence. | 0.5 day to finish |
@@ -269,12 +279,13 @@ Costs are rough estimates in person-days for one team member.
 | D21 | **Sensitive data in logs**: malformed request bodies are logged in full, passwords included, and one error message logs a stream key (`Failed to resolve stream key for stop`). The third part of this debt, internal error messages sent to clients, was fixed on December 11 (PR [#244](https://github.com/Flexible-Output-View/web-fov/pull/244)). | Passwords and stream keys readable by anyone with access to the logs. | Found during our resilience tests on December 10. **The log part was fixed on December 12, 2026** in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258): the central handler (`backend/src/middleware/errorHandler.js`) logs one line without the request body, and the stop endpoint no longer logs the stream key. | Was estimated at 0.5 day |
 | D22 | **A registered stream that never sends video keeps its SRT port, with no time limit** | 12 such registrations stop anyone else from streaming (case [I9](./resilience/failure_cases.md#2-ingest-backend-media-server)) | Found during our resilience tests on December 10. Until now, every registration came from OBS, which starts sending right away. | 0.5 day: release the registration if no video arrives within a time limit |
 | D23 | **Viewers are not told when something goes wrong**: the player never sends the `streamEnded` event, so "a terminé sa diffusion" never appears; the player shows "EN DIRECT" on a frozen image during an outage; the home page says "no live" when the server is unreachable; degraded sections (Twitch categories) stay empty without a message | Viewers wait in front of a frozen image without knowing why (cases [V1 and V5](./resilience/failure_cases.md#4-viewer-side-website-and-player)) | Found during our resilience tests on December 10. Recovery itself works: the player resumes by itself. | 1 day |
-| D24 | **Some invalid values answer 500 instead of 400 or 404**: numbers too big for the database (category and stream numbers), null characters in the login, the email or the search, and an invalid `Host` header | The client does not learn what is wrong, and the logs show a server failure for a client mistake. Nothing is saved and the backend keeps running ([Known gaps](./input_validation.md#known-gaps)). | Found on December 12, when we sent invalid data to the real backend. The unit tests use a fake database, which accepts these values. | 2 hours: refuse these values in the routes, with one test for each |
+| D24 | **Some invalid values answer 500 instead of 400 or 404**: numbers too big for the database (category and stream numbers), null characters in the login, the email or the search, and an invalid `Host` header. **Fixed on December 13, 2026**: category and stream numbers above 2147483647 answer 404 without querying the database, null characters are refused before PostgreSQL (400 for the login and the email, empty list for the search), and an invalid `Host` header answers 400. Each case has a test. | The client did not learn what was wrong, and the logs showed a server failure for a client mistake. Nothing was saved and the backend kept running ([Input Validation](./input_validation.md)). | — | Was estimated at 2 hours |
 
 ### Priorities
 
 1. **Security first:** D3 and D4, then D5. They are known vulnerabilities and unsupported tools. (D21 was fixed on December 12, 2026, in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258).)
 2. **Critical path:** D20, D22 and D23, found in our resilience tests, then D8 and D14. They protect stream ingest and playback. (D19 was fixed on December 12, 2026, in the same PR; D6's global thresholds became blocking on December 12, 2026; only its critical-path check and remaining uncovered code are left.)
-3. **Operations:** D15, so that the next incident can be understood from the logs.
-4. **Cheap safeguards:** D9, D10, D11, D12, D13 and D17 take less than a day in total and stop the measures from drifting again. D24 takes about 2 hours and suits a newcomer.
-5. **When feature work allows:** D1, D2, D7, D16 and D18. D7 can now start, since the player is covered by tests.
+3. **Cheap safeguards:** D10, D11, D12, D13 and D17 take less than a day in total and stop the measures from drifting again.
+4. **When feature work allows:** D1, D2, D7, D16 and D18. D7 can now start, since the player is covered by tests. D2 now only concerns the absence of a linter: formatting is checked by Prettier.
+
+D9 (OBS formatting), D15 (structured logs) and D24 (invalid values) were fixed on December 13, 2026.

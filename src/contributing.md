@@ -112,8 +112,9 @@ Our repository structure relies on two primary long-lived branches alongside fea
 To maintain a clean and readable codebase across repositories, please adhere to the following baseline conventions:
 * **Language Standards:** Follow established language-specific styles (e.g., standard JavaScript style guidelines for `web-fov`, and clean C practices for `obs-studio-fov`).
 * **Automatic Formatting:** Contributors must use automatic code formatting tools prior to submission:
-  * Use **`clang-format`** for all `obs-studio-fov` C code.
-  * Use **`eslint` or `prettier`** for the frontend and backend codebase in `web-fov`.
+  * Use **`clang-format` 19** for all `obs-studio-fov` C code. The CI runs `.github/scripts/FOV/check_clang_format.sh` on the FOV files.
+  * Run **`npm run format`** in `fov-angular/` before pushing. The CI runs `npm run format:check` (Prettier 3).
+  * Run **`npm run lint`** in `backend/` before pushing. The CI also runs it on every change to `backend/**`.
 * **Comments & Clarity:** Write self-documenting code and add clear comments for complex logic or business logic blocks.
   * Use Doxygen comments for `obs-studio-fov`.
 

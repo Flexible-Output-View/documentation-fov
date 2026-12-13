@@ -1,8 +1,8 @@
 # Input Validation and Error Handling
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
-This page lists the data FOV receives from outside, how each piece is checked, and what happens when it is invalid. It describes `web-fov` `main` (`776aad7`) and `obs-studio-fov` `master` (`baf048dd1`).
+This page lists the data FOV receives from outside, how each piece is checked, and what happens when it is invalid. It describes the current `web-fov` backend and `obs-studio-fov` `master` (`baf048dd1`).
 
 For failures that are not about bad data, such as a service that stops or a streamer who disconnects, see [Resilience](./resilience.md).
 
@@ -33,10 +33,10 @@ The "Tests" column names the files that prove each rule. Backend tests are in `b
 | Data | Accepted | If invalid | Tests |
 | :--- | :--- | :--- | :--- |
 | Username | 3 to 30 letters, digits or `_`, and not a name used by the site (`admin`, `login`, `api`...) | 400, with a message for this field | `auth-utils.test.js`, `auth.test.js` |
-| Email | An email format, 254 characters at most | 400, with a message for this field | `auth-utils.test.js` |
+| Email | An email format, 254 characters at most, without null characters | 400, with a message for this field | `auth-utils.test.js` |
 | Password | 8 to 72 characters | 400, with a message for this field | `auth-utils.test.js`, `users.test.js` |
 | Username and email at registration | Not used by another account | 409 | `auth.test.js` |
-| Username and password at login | They match an account | 401 `Invalid credentials`, without saying which one is wrong | `auth.test.js` |
+| Username and password at login | They match an account. The login field cannot contain a null character. | 400 for a null character, otherwise 401 `Invalid credentials`, without saying which one is wrong | `auth.test.js`, `auth-utils.test.js` |
 | Login token | Signed by us and not expired | 401 | `auth-middleware.test.js` |
 | Bio | Text, 300 characters at most | 400 | `users.test.js` |
 | Stream title and description | Text, 1 to 255 characters for the title, 2,000 at most for the description | 400 | `streamSettings.test.js` |
@@ -55,8 +55,9 @@ Two more rules apply to all texts (bio, title, description, chat, track names):
 | :--- | :--- | :--- | :--- |
 | Chat message | Text, 1 to 500 characters, from a logged-in user | 400 or 401. On the live connection, the sender gets a `chat-error` with the same message. | `chat.test.js`, `chatSocket.test.js` |
 | Stream and visitor identifiers | 1 to 120 letters, digits, `_` or `-` | 400, or 404 when opening a page | `viewerPresence.test.js`, `streams.test.js` |
-| Search | 50 characters at most. `%` and `_` are searched as normal characters. | Empty list | `users.test.js` |
-| Category or stream number in the address | Digits only | 404 | `categories.test.js`, `streams.test.js` |
+| Search | 50 characters at most, without null characters. `%` and `_` are searched as normal characters. | Empty list | `users.test.js` |
+| Category or stream number in the address | Digits only, and no larger than 2147483647 (the PostgreSQL `integer` limit) | 404 | `categories.test.js`, `streams.test.js` |
+| `Host` header | A valid host name, port and protocol | 400 `Invalid Host header` | `streams.test.js` |
 
 ### Stream registration (FOV Software to backend)
 
@@ -145,20 +146,18 @@ The tests replace the database with a fake one, so on December 12, 2026 we also 
 | 17 video tracks | ✅ 400 |
 | `../../etc` as a stream key | ✅ 401 |
 | 25 wrong passwords in a row | ✅ 401, then 429 once 20 attempts had failed |
-| A category number too big for the database | ❌ 500 instead of 404 |
-| An email containing a null character | ❌ 500 instead of 400 |
-| An invalid `Host` header when listing the streams | ❌ 500 instead of 400 |
+| A category number too big for the database | ✅ 404 |
+| An email containing a null character | ✅ 400 |
+| An invalid `Host` header when listing the streams | ✅ 400 |
 
-The backend kept running during the whole check, and no answer exposed internal details.
+The backend kept running during the whole check, and no answer exposed internal details. The three failures found that day were fixed on December 13, 2026, and are now covered by `categories.test.js`, `auth-utils.test.js`, `users.test.js` and `streams.test.js`.
 
-On the same day, all 333 backend unit tests passed, along with the 7 integration tests that use a real PostgreSQL database.
+On December 12, all 333 backend unit tests passed, along with the 7 integration tests that use a real PostgreSQL database. The backend suite now has 347 unit tests (7 integration tests are still skipped unless PostgreSQL is available).
 
 ## Known gaps
 
 | Gap | Effect | Tracked in |
 | :--- | :--- | :--- |
-| The three ❌ cases above: numbers too big, null characters (login, email, search) and invalid `Host` headers | The client gets a 500 instead of a clear message. Nothing is saved and the backend keeps running. | [D24](./code_quality.md#3-technical-debt-log) |
-| An invalid JSON request is written to the logs in full | A password in that request can be read in the logs | [D21](./code_quality.md#3-technical-debt-log) |
 | A registered stream that never sends video keeps its port | 12 of them block new streams | [D22](./code_quality.md#3-technical-debt-log) |
 | The content of the Twitch answer is not checked, and the request has no time limit of our own | An unexpected answer gives a 500, and a slow one makes the section wait | [A10](./resilience/failure_cases.md#3-api-and-data) |
 | The stream key is checked when the stream is registered, not on the video connection itself | FFmpeg accepts the first sender that connects to the port | This page |
