@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> **Last Updated:** December 11, 2026
+> **Last Updated:** December 13, 2026
 
 This guide outlines how to deploy the web application stack using your preferred architecture. Choose the method that best fits your environment, whether you prefer building from source, utilizing pre-built container images via GitHub Packages (GHCR), or running natively without Docker.
 
@@ -187,6 +187,7 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN}
       - MAX_TRACKS=${MAX_TRACKS:-16}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
 
   frontend:
     image: ghcr.io/flexible-output-view/fov-frontend:main
@@ -487,6 +488,7 @@ These variables are defined in `.env` and referenced across the stack:
 | `TWITCH_SECRET` | Twitch API private client secret. | `your_twitch_client_secret_here` |
 | `FFMPEG_PATH` | Path to an SRT-enabled FFmpeg binary (`ffmpeg` on Linux; `/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg` on macOS). | `ffmpeg` |
 | `MAX_TRACKS` | Maximum number of tracks allowed per stream. | `16` |
+| `LOG_LEVEL` | Detail of the backend logs: `error`, `warn`, `info` or `debug`. See [Logs](../resilience/logging.md). | `info` |
 | `DEMO_USER_NAME` | Username for the automated demo publisher account. | `"FOVDemo"` |
 | `DEMO_USER_EMAIL` | Email address for the automated demo publisher account. | `"fovdemo@integration.local"` |
 | `DEMO_USER_PASSWORD` | Password for the automated demo publisher account. | `a_secure_password_here` |
@@ -523,6 +525,7 @@ For users modifying the architecture, these are the internal variables configure
 | `FFMPEG_PATH` | `backend` | `/usr/bin/ffmpeg` | Path to FFmpeg inside the `backend` container. |
 | `MEDIA_ROOT` | `backend` | `/var/media` | Directory mapped for persistent media and HLS storage. |
 | `MAX_TRACKS` | `backend` | `16` | Maximum number of tracks allowed per stream. |
+| `LOG_LEVEL` | `backend` | `info` | Detail of the backend logs. |
 | `POSTGRES_DB` | `fov-db` | `fovwebdb` | Database created on PostgreSQL initialization. |
 | `POSTGRES_USER` | `fov-db` | `root` | Administrative user created for PostgreSQL. |
 | `API_URL` | `demo` | `http://backend:4000` | Internal backend URL used by the demo publisher. |
