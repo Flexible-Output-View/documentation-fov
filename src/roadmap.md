@@ -1,6 +1,6 @@
 # Project Roadmap & Overview
 
-> Updated: September 24th, 2026
+> Updated: December 13th, 2026
 
 ## Introduction
 
@@ -38,31 +38,39 @@ To achieve a professional standard of quality and performance, our development e
 
 ## 2. Public Roadmap Timeline
 
+✅ means done, 🔄 means started. Items without a mark are not started, or their progress is not tracked here.
+
 ### 🔴 High Priority — September to October 2026
-* **API & Data:** Complete the replacement of all remaining mock data with the production API.
-* **Player UX:** Automatically persist and restore user-selected stream layouts.
-* **Player UX:** Optimize client performance to minimize stream load times.
+* ✅ **API & Data:** Complete the replacement of all remaining mock data with the production API.
+* ✅ **Player UX:** Automatically persist and restore user-selected stream layouts.
+* ✅ **Player UX:** Optimize client performance to minimize stream load times.
+  * Each page is now loaded only when needed: the first download went from 1.25 MB to 339 kB in December.
 * **Responsive Design:** Ensure global site responsiveness, focusing heavily on mobile views for the multi-stream player.
-* **Documentation:** Clean up repository README files and establish a centralized, publicly accessible documentation hub.
-* **Desktop Client (OBS):** Implement source selection capabilities to easily show or hide specific output streams.
-* **R&D / Prototyping:** Explore and test cutting-edge technologies (such as Media Over QUIC) to address technical bottlenecks.
+* ✅ **Documentation:** Clean up repository README files and establish a centralized, publicly accessible documentation hub.
+* ✅ **Desktop Client (OBS):** Implement source selection capabilities to easily show or hide specific output streams.
+* 🔄 **R&D / Prototyping:** Explore and test cutting-edge technologies (such as Media Over QUIC) to address technical bottlenecks.
+  * A [prototype](./r&d-benchmarks/media%20over%20quic/readme.md) works. Its integration is a draft (see [web-fov #169](https://github.com/Flexible-Output-View/web-fov/pull/169) and [obs-studio-fov #59](https://github.com/Flexible-Output-View/obs-studio-fov/pull/59))
   * Open to contributions
 
 ### 🟡 Medium Priority — October to December 2026
-* **Accounts & Sessions:** Implement user registration and login workflows.
-* **Social Features:** Deploy a comprehensive follower system.
-* **Navigation:** Dynamically link categories to active live streams.
-* **Navigation:** Introduce user profile pages and dedicated user stream spaces.
-* **Quality & Accessibility:** Finalize frontend accessibility compliance for primary user journeys.
-* **Social Features:** Release real-time live chat functionality.
+* ✅ **Accounts & Sessions:** Implement user registration and login workflows.
+* ✅ **Social Features:** Deploy a comprehensive follower system.
+* 🔄 **Navigation:** Dynamically link categories to active live streams.
+  * Each category has its page, which does not list its streams yet
+* ✅ **Navigation:** Introduce user profile pages and dedicated user stream spaces.
+* ✅ **Quality & Accessibility:** Finalize frontend accessibility compliance for primary user journeys.
+  * An automatic WCAG check runs on every Pull Request
+* ✅ **Social Features:** Release real-time live chat functionality.
 * **Security:** Vulnerability audit across our project.
   * Open to contributions (see [#63](https://github.com/Flexible-Output-View/web-fov/issues/63))
 
 ### 🟢 Low Priority — January / February 2027
 * **Advanced Social Features:** Roll out advanced live statistics and deep social interactions.
 * **Recommendation Engine:** Implement personalized content discovery algorithms ("You might also like...").
-* **Industrialization:** Expand automated frontend/backend testing coverage and thoroughly document the codebase.
-  * Open to contributions (see [#62](https://github.com/Flexible-Output-View/web-fov/issues/62) and [#61](https://github.com/Flexible-Output-View/web-fov/issues/61))
+* ✅ **Industrialization:** Expand automated frontend/backend testing coverage and thoroughly document the codebase.
+  * The CI now refuses a coverage below 80% on the website and the backend. What is left is in the [Testing Policy](./testing_policy.md#known-gap) and the [Technical Debt Log](./code_quality.md#3-technical-debt-log)
+  * Open to contributions
 * **Milestone Review:** Conduct final performance benchmarks and polish all technical and user-facing documentation.
-* **Language Localization:** Translate the website and FOV Software UI.
+* 🔄 **Language Localization:** Translate the website and FOV Software UI.
+  * The About page of FOV Software exists in Italian and Spanish, thanks to [external contributors](./external_contribution.md)
   * Open to contributions (see [#64](https://github.com/Flexible-Output-View/web-fov/issues/64) and [#28](https://github.com/Flexible-Output-View/obs-studio-fov/issues/28))
