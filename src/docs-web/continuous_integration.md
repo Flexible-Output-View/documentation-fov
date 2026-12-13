@@ -1,6 +1,6 @@
 # Continuous Integration & Deployment (CI/CD)
 
-> **Last Updated:** November 13, 2026
+> **Last Updated:** December 13, 2026
 
 To maintain code quality and automate releases for the FOV web stack (`web-fov`), we use GitHub Actions workflows and automated analysis tools. This document outlines the triggers, environments, and expected outcomes for each workflow in our repository.
 
@@ -10,7 +10,7 @@ To maintain code quality and automate releases for the FOV web stack (`web-fov`)
 | :--- | :--- | :--- | :--- |
 | **Commit Lint** | Push (excl. `ga-ignore-*`) | GitHub-hosted | Enforces commit message standards via script |
 | **Backend Tests & Lint** | Push (`backend/**`), PR (`main`, `dev`) | GitHub-hosted | Runs ESLint, unit/integration tests, & coverage |
-| **Angular Tests** | Push (`fov-angular/**`), PR (`main`, `dev`) | GitHub-hosted | Runs frontend Angular test suite & coverage |
+| **Angular Tests** | Push (`fov-angular/**`), PR (`main`, `dev`) | GitHub-hosted | Checks Prettier formatting, then runs the frontend Angular test suite & coverage |
 | **Integration Test** | Push (`master`, `dev`), PR (`master`, `dev`, `dependabot/**`) | GitHub-hosted (Ubuntu) | End-to-end streaming & stack validation with OBS fork |
 | **Build & Push Images** | Push (`main`, `dev`), Tags (`v*`) | GitHub-hosted | Builds & publishes Docker images to GHCR |
 | **Development Deployment** | Push to `dev` | Self-hosted (`deploy`) | Deploys stack to internal testing server |
@@ -48,10 +48,11 @@ Executes backend database integration tests, unit tests, code coverage, and ESLi
 
 [![Angular Tests](https://github.com/Flexible-Output-View/web-fov/actions/workflows/angular-tests.yml/badge.svg)](https://github.com/Flexible-Output-View/web-fov/actions/workflows/angular-tests.yml)
 
-Executes the full Angular frontend test suite using Headless Chrome with code coverage tracking.
+Checks the frontend formatting with Prettier, then executes the full Angular frontend test suite using Headless Chrome with code coverage tracking.
 
 - **Triggers:** Pushes affecting `fov-angular/**` (or workflow file) and Pull Requests targeting `main` or `dev`.
 - **Runner:** GitHub-hosted (`ubuntu-latest`).
+- **Formatting:** `npm run format:check` fails on any difference from `fov-angular/.prettierrc.json`. Run `npm run format` locally to apply the same rules.
 - **Results:** Reports test outcomes, uploads coverage reports to Codecov and artifacts.
 
 The regressions these tests catch are documented in [Regressions Caught by Tests](./regressions.md). A case where the pipeline stopped a broken change before it reached `dev` is documented in [Broken Changes Stopped by the Pipeline](./pipeline_catches.md).

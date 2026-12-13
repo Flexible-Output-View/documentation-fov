@@ -18,7 +18,7 @@ The frontend is a pure client-side application served as static assets. It relie
 
 ### ✅ Implemented (Backend)
 - CORS middleware (configurable origin)
-- HTTP request logging (Morgan)
+- Structured HTTP request logging (ISO 8601 time, component, request id, status, duration)
 - Environment variable separation (no hardcoded secrets)
 - Connection pooling (prevents connection exhaustion)
 - Parameterized SQL queries (`?` placeholders)
@@ -26,8 +26,7 @@ The frontend is a pure client-side application served as static assets. It relie
 - JWT-based authentication (register / login)
 
 ### ⚠️ Partially Implemented (Backend)
-- Input validation (basic, not comprehensive)
-- Error messages (may expose internals in some cases)
+- HTTPS: the HSTS header is sent, but TLS itself depends on the reverse proxy placed in front of `nginx`
 
 ### ✅ Implemented (Frontend)
 - Route guards on protected pages (`/profile`) via `AuthService.isAuthenticated()`

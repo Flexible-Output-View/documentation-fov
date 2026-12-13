@@ -19,12 +19,11 @@ This document outlines security practices, vulnerabilities, and the roadmap for 
 - Generic message for unexpected errors (500), without internal details
 - Environment variable separation (no hardcoded secrets)
 - Connection pooling (prevents connection exhaustion)
-- HTTP request logging (Morgan)
+- Structured HTTP request logging with an ISO 8601 time, a component, a request id, the status and the duration
 
-- Error logs on one line, without request bodies or stream keys ([debt item D21](https://flexible-output-view.github.io/documentation-fov/code_quality.html#3-technical-debt-log) fixed on December 12, 2026, in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258))
+- Error logs on one line, without request bodies or stream keys ([debt item D21](https://flexible-output-view.github.io/documentation-fov/code_quality.html#3-technical-debt-log), fixed on December 13, 2026)
 
 ### ⚠️ Partially Implemented
-- Invalid values: a few of them answer 500 instead of 400 or 404 ([debt item D24](https://flexible-output-view.github.io/documentation-fov/code_quality.html#3-technical-debt-log))
 - HTTPS: the HSTS header is sent, but TLS itself depends on the reverse proxy placed in front of `nginx`
 
 ### ❌ NOT Implemented
@@ -59,8 +58,7 @@ db.query(`SELECT * FROM users WHERE id = ${userId}`)
 ### Medium Risk 🟡
 
 #### 1. Input Validation (Implemented)
-**Current**: Type, length and format are checked on accounts, profiles, images, stream settings, chat, search and stream registration
-**Remaining**: A few invalid values still answer 500 (debt item D24)
+**Current**: Type, length and format are checked on accounts, profiles, images, stream settings, chat, search and stream registration. Numbers too large for PostgreSQL answer 404, null characters are refused before the database, and an invalid `Host` header answers 400 (debt item D24, fixed on December 13, 2026).
 **Details**: [Input Validation and Error Handling](https://flexible-output-view.github.io/documentation-fov/input_validation.html)
 
 #### 2. Password Hashing (Implemented)

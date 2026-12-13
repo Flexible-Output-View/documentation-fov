@@ -25,7 +25,7 @@ We tested on December 10, 2026, on `web-fov` `dev` (`7c35132`), on a local copy 
 
 **What held:**
 
-- Every malformed request was rejected with a clear error, and the backend kept running. The rules are in [Input Validation and Error Handling](./input_validation.md), which also lists three invalid values found later (D24).
+- Every malformed request was rejected with a clear error, and the backend kept running. The rules are in [Input Validation and Error Handling](./input_validation.md). The three invalid values found later (D24) now answer 404 or 400 instead of 500.
 - When all 12 ingest ports were taken, new streams were refused cleanly, and the running stream was not affected.
 - The player recovered by itself, without a page reload, once the backend came back.
 
