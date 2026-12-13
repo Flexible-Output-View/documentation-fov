@@ -150,9 +150,9 @@ The tests replace the database with a fake one, so on December 12, 2026 we also 
 | An email containing a null character | ✅ 400 |
 | An invalid `Host` header when listing the streams | ✅ 400 |
 
-The backend kept running during the whole check, and no answer exposed internal details. The three failures found that day were fixed on December 13, 2026, and are now covered by `categories.test.js`, `auth-utils.test.js`, `users.test.js` and `streams.test.js`.
+The backend kept running during the whole check, and no answer exposed internal details. The last three lines answered 500 that day. They were fixed on December 13, 2026, in [web-fov PR #259](https://github.com/Flexible-Output-View/web-fov/pull/259). We sent them again to the new version (`dev`, `f935d8f`), also with a real PostgreSQL database: the table shows the new answers. They are now covered by `categories.test.js`, `auth-utils.test.js`, `users.test.js` and `streams.test.js`.
 
-On December 12, all 333 backend unit tests passed, along with the 7 integration tests that use a real PostgreSQL database. The backend suite now has 347 unit tests (7 integration tests are still skipped unless PostgreSQL is available).
+On December 13, on the same version, all 382 backend unit tests passed, along with the 7 integration tests that use a real PostgreSQL database. These 7 tests are skipped when PostgreSQL is not available.
 
 ## Known gaps
 
@@ -160,7 +160,6 @@ One gap found during this check is now closed: an invalid JSON request was writt
 
 | Gap | Effect | Tracked in |
 | :--- | :--- | :--- |
-| The three ❌ cases above: numbers too big, null characters (login, email, search) and invalid `Host` headers | The client gets a 500 instead of a clear message. Nothing is saved and the backend keeps running. | [D24](./code_quality.md#3-technical-debt-log) |
 | A registered stream that never sends video keeps its port | 12 of them block new streams | [D22](./code_quality.md#3-technical-debt-log) |
 | The content of the Twitch answer is not checked, and the request has no time limit of our own | An unexpected answer gives a 500, and a slow one makes the section wait | [A10](./resilience/failure_cases.md#3-api-and-data) |
 | The stream key is checked when the stream is registered, not on the video connection itself | FFmpeg accepts the first sender that connects to the port | This page |

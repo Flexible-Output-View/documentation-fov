@@ -22,7 +22,7 @@ A useful log line answers 4 questions: **what** happened, **when**, in **which p
 | :--- | :--- | :--- | :--- | :--- |
 | **FOV Software** | ✅ A sentence per event, logged at the `info`, `warning` or `error` level | ✅ OBS adds the time to every line | ✅ Every line starts with `FOV Service` or `FOV:` | ✅ Backend address, HTTP code, and the backend's answer |
 | **Backend, ingest** | ✅ One line per event (`Stream registered`, `FFmpeg exited`) | ✅ ISO 8601 time at the start of every line | ✅ `[ingest]` on every line | ✅ Track counts, port, FFmpeg exit code |
-| **Backend, API** | ✅ One line per request (`GET /api/health 200`), except HLS video segments, with the error detail for a 5xx | ✅ ISO 8601 time at the start of every line | ✅ `[api]`, `[db]`, `[chat]`, `[twitch]` or `[server]` | ✅ Request id (also returned in `X-Request-Id`), method, path, status, duration; 503 refusals name the stream and the number of ports in use. |
+| **Backend, API** | ✅ One line per request (`GET /api/health 200`), except HLS video segments, with the error detail for a 5xx | ✅ ISO 8601 time at the start of every line | ✅ `[api]`, `[db]`, `[chat]` or `[server]` | ✅ Request id (also returned in `X-Request-Id`), method, path, status, duration; 503 refusals name the stream and the number of ports in use. |
 | **Player** | ✅ One line per event | ⚠️ Browser time, on the viewer's machine only | ✅ `[FOV]` and the track name, for example `[FOV] [BigBuckBunny]` | ✅ Buffer, drift and hls.js error details |
 
 Examples, copied from our tests:
@@ -66,7 +66,7 @@ FFmpeg progress is hidden by default (`LOG_LEVEL=info`), so no `grep` filter is 
 | Viewers say that a stream is frozen | `docker compose logs --since 15m backend` | `[ingest] FFmpeg exited` with `streamId` and `code` |
 | The site does not answer | `docker compose ps`, then `docker compose logs --since 15m backend` | A growing restart count, then `[ingest] Uncaught exception` (cause of the crash) or `[server] Unable to start backend` (cause of the failed restart) |
 | The database is suspected | `docker compose logs fov-db`, and the backend logs | `terminating connection`, `ENOTFOUND fov-db`, `ECONNREFUSED` |
-| "Catégories populaires" is empty | Backend logs | `[twitch]` and the single 500 line with the request id; set `LOG_LEVEL=debug` for the FFmpeg and detail lines |
+| "Catégories populaires" is empty | Backend logs | `[api] GET /api/twitch/top-categories 500`. The `error` part of the line gives the reason. |
 
 ## The format
 
@@ -80,7 +80,7 @@ Every backend line follows the same pattern (`backend/src/logger.js`):
 
 - **When:** an ISO 8601 time in UTC, at the start of the line.
 - **What:** a level (`ERROR`, `WARN`, `INFO`, `DEBUG`) and one sentence.
-- **Where:** the component in brackets: `api`, `ingest`, `db`, `chat`, `twitch`, `server`.
+- **Where:** the component in brackets: `api` (Twitch requests included), `ingest`, `db`, `chat`, `server`.
 - **Context:** the identifiers needed to act, such as stream, route, request identifier, HTTP code and duration.
 
 Rules:
