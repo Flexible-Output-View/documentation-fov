@@ -49,7 +49,7 @@ To achieve a professional standard of quality and performance, our development e
 * ✅ **Documentation:** Clean up repository README files and establish a centralized, publicly accessible documentation hub.
 * ✅ **Desktop Client (OBS):** Implement source selection capabilities to easily show or hide specific output streams.
 * ✅ **R&D / Prototyping:** Explore and test cutting-edge technologies (such as Media Over QUIC) to address technical bottlenecks.
-  * Media Over QUIC: the [prototype](./r&d-benchmarks/media%20over%20quic/readme.md) works, but it is not ready for production, so we stopped and archived it
+  * Media Over QUIC: the [prototype](./r&d-benchmarks/media%20over%20quic/index.html) works, but it is not ready for production, so we stopped and archived it
   * Open to contributions: anyone can continue from the archived code ([web-fov](https://github.com/Flexible-Output-View/web-fov/releases/tag/archive%2Fmoq), [obs-studio-fov](https://github.com/Flexible-Output-View/obs-studio-fov/releases/tag/archive%2Fmoq))
 
 ### 🟡 Medium Priority — October to December 2026

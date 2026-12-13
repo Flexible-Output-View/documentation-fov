@@ -18,7 +18,7 @@ This guide outlines how to deploy the web application stack using your preferred
 
 Before you begin, ensure your host machine is prepared:
 
-* **Docker & Docker Compose:** Must be installed on your system. [Official Installation Guide](https://docs.docker.com/engine/install/?utm_source=gemini).
+* **Docker & Docker Compose:** Must be installed on your system. [Official Installation Guide](https://docs.docker.com/engine/install/).
 * **Git:** Required only if you plan to clone the repository and build from source.
 * **Environment Configuration:** See the [Environment Variables Reference](#environment-variables-reference) for required values.
 
@@ -58,86 +58,25 @@ docker compose up -d --build
 
 ### Option B: Use Pre-Built Images (GHCR)
 
-Use this option for a faster deployment using pre-built images where available. Because you are not cloning the repository, ensure you have `docker-compose.yml`, `nginx.conf.template`, and `fovwebdb.sql` in your working directory.
+Use this option to run FOV without cloning the repository or building anything. The demo stream is not included: it is built from the repository, so it only comes with Option A.
 
-1. **Create your environment file:**
-Create an `.env` file in your directory and populate it with the required variables (see [Reference](#environment-variables-reference)).
-2. **Create media directories and assign permissions:**
+1. **Create a folder and download the configuration files:**
+
+```bash
+mkdir fov && cd fov
+BASE=https://raw.githubusercontent.com/Flexible-Output-View/web-fov/main
+curl -fsSL -O $BASE/nginx.conf.template -O $BASE/fovwebdb.sql
+curl -fsSL -o .env $BASE/.env.example
+```
+
+`nginx.conf.template` routes the website, `/api` and `/socket.io/`. `fovwebdb.sql` creates the database at the first start.
+
+2. **Open `.env` and set your values** (see the [reference](#environment-variables-reference)). `DB_PASSWORD` and `JWT_SECRET` are required.
+3. **Create the media directory and assign permissions:**
 
 ```bash
 mkdir -p ./backend/media/hls
 chmod -R 777 ./backend/media
-```
-
-3. **Create the Nginx template (`nginx.conf.template`):**
-Save the following configuration to `nginx.conf.template` so the `nginx` container can route web traffic, `/api`, and `/socket.io/`:
-
-```nginx
-map $http_upgrade $connection_upgrade {
-    default upgrade;
-    ''      close;
-}
-
-# Preserve HTTPS from an upstream TLS terminator; fall back to the inner connection scheme.
-map $http_x_forwarded_proto $forwarded_proto {
-    default $http_x_forwarded_proto;
-    ''      $scheme;
-}
-
-server {
-    listen 80;
-    server_name _;
-
-    client_max_body_size 10M;
-    server_tokens off;
-
-    # Socket.IO (WebSocket + HTTP long-polling fallback)
-    location /socket.io/ {
-        proxy_pass http://backend:4000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Forwarded-Host $http_host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $forwarded_proto;
-        proxy_read_timeout 3600s;
-        proxy_send_timeout 3600s;
-    }
-
-    # Backend API & HLS media routes
-    location /api {
-        proxy_pass http://backend:4000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Forwarded-Host $http_host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $forwarded_proto;
-    }
-
-    # Angular SPA static bundle (served by the frontend container)
-    location / {
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' ws://$http_host wss://$http_host; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
-        add_header Strict-Transport-Security "max-age=15552000" always;
-        add_header Cross-Origin-Opener-Policy "same-origin" always;
-
-        proxy_pass http://frontend:4200;
-        proxy_http_version 1.1;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Forwarded-Host $http_host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $forwarded_proto;
-    }
-}
 ```
 
 4. **Create the Docker Compose file:**
@@ -164,8 +103,8 @@ services:
         - CMD-SHELL
         - >
           node -e "const http = require('http');
-          http.get('http://127.0.0.1:' + (process.env.PORT || 4000) + '/api', (res) => {
-            process.exit(res.statusCode >= 200 && res.statusCode < 500 ? 0 : 1);
+          http.get('http://127.0.0.1:' + (process.env.PORT || 4000) + '/api/health', (res) => {
+            process.exit(res.statusCode === 200 ? 0 : 1);
           }).on('error', () => process.exit(1));"
       interval: 10s
       timeout: 5s
@@ -228,23 +167,6 @@ services:
       POSTGRES_USER: root
       POSTGRES_PASSWORD: ${DB_PASSWORD}
 
-  demo:
-    build: ./demo-publisher
-    restart: unless-stopped
-    depends_on:
-      backend:
-        condition: service_healthy
-      frontend:
-        condition: service_healthy
-    networks:
-      - backend
-    environment:
-      API_URL: http://backend:4000
-      SRT_URL: srt://backend:9999?mode=caller&latency=4000000&rcvbuf=134217728&sndbuf=134217728&peerlatency=4000000&tlpktdrop=0&nakreport=1
-      DEMO_USER_NAME: ${DEMO_USER_NAME}
-      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL}
-      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD}
-
   nginx:
     image: nginx:1.31.10-alpine
     restart: unless-stopped
@@ -275,8 +197,7 @@ volumes:
   fov-db:
 ```
 
-5. **[Download the initial database sql file](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)** and save it to `fovwebdb.sql` in the same directory as your `docker-compose.yml`.
-6. **Pull images and start the stack:**
+5. **Pull the images and start the stack:**
 
 ```bash
 docker compose pull
@@ -307,8 +228,15 @@ If you prefer to manage containers manually without Docker Compose, follow these
 docker network create fov-network
 ```
 
-**2. Deploy the Database:**
-*If using pre-built images, please **[download the initial database sql file*](https://raw.githubusercontent.com/Flexible-Output-View/web-fov/refs/heads/main/fovwebdb.sql)**
+**2. Download the configuration files and create the media directory:**
+
+```bash
+BASE=https://raw.githubusercontent.com/Flexible-Output-View/web-fov/main
+curl -fsSL -O $BASE/nginx.conf.template -O $BASE/fovwebdb.sql
+mkdir -p ./backend/media/hls && chmod -R 777 ./backend/media
+```
+
+**3. Deploy the Database:**
 
 ```bash
 docker run -d \
@@ -322,11 +250,12 @@ docker run -d \
   postgres:18-bookworm
 ```
 
-**3. Deploy the Backend:**
+**4. Deploy the Backend** (it restarts by itself until the database is ready):
 
 ```bash
 docker run -d \
   --name backend \
+  --restart unless-stopped \
   --network fov-network \
   -p 9999-10010:9999-10010 \
   -p 9999-10010:9999-10010/udp \
@@ -343,19 +272,19 @@ docker run -d \
   -e SRT_URL=127.0.0.1 \
   -e JWT_SECRET=your_jwt_secret_here \
   -e JWT_EXPIRES_IN=7d \
-  fov-backend
+  ghcr.io/flexible-output-view/fov-backend:main
 ```
 
-**4. Deploy the Frontend:**
+**5. Deploy the Frontend:**
 
 ```bash
 docker run -d \
   --name frontend \
   --network fov-network \
-  fov-frontend
+  ghcr.io/flexible-output-view/fov-frontend:main
 ```
 
-**5. Deploy Nginx Reverse Proxy:**
+**6. Deploy Nginx Reverse Proxy** (the `backend` and `frontend` names must not change, `nginx.conf.template` uses them):
 
 ```bash
 docker run -d \
@@ -366,14 +295,16 @@ docker run -d \
   nginx:1.31.10-alpine
 ```
 
+The website is on `http://localhost:4200`.
+
 ---
 
 ## Method 3: Native / Bare Metal Deployment
 
 To run the application directly on your host operating system (without Docker):
 
-* **Backend Setup:** Refer to the [backend documentation](./docs-backend/DEPLOYMENT.md) for configuring a native Node.js and FFmpeg environment.
-* **Frontend Setup:** Refer to the [frontend documentation](./docs-frontend/DEPLOYMENT.md) for running the Angular application natively via Node.js and the Angular CLI.
+* **On a server:** follow [Without Docker](./docs-backend/DEPLOYMENT.md#without-docker) for the database, the backend and nginx, and the [frontend deployment guide](./docs-frontend/DEPLOYMENT.md) to build the website.
+* **On your machine, to develop:** follow [Run the Website Without Docker](./docs-backend/DEVELOPMENT.md#run-the-website-without-docker).
 * **Running the Tests:** See [Running the Tests](./running_tests.md) for the backend and frontend test suites.
 
 ---
@@ -419,22 +350,20 @@ networks:
 ```
 
 **3. Use the Production Override File (`docker-compose.prod.yml`):**
-Override ports and attach `nginx` (or `backend`/`frontend` as needed) to `nginx-proxy-network`:
+This file is in the repository. It removes the public port of `nginx`, and connects `nginx` to `nginx-proxy-network`:
 
 ```yaml
 services:
+  nginx:
+    ports: !override []
+    networks:
+      - frontend
+      - nginx-proxy-network
+
   backend:
     ports: !override
       - "0.0.0.0:9999-10010:9999-10010"
       - "0.0.0.0:9999-10010:9999-10010/udp"
-    networks:
-      - nginx-proxy-network
-
-  nginx:
-    ports: !override
-      - "127.0.0.1:4201:80"
-    networks:
-      - nginx-proxy-network
 
   fov-db:
     ports: !override
@@ -453,7 +382,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
 **5. Configure Proxy Hosts in NPM:**
-Log into NPM (port `81`) and forward your domain to the `nginx` container on port `80` (or `frontend` on port `4200` / `backend` on port `4000` if routing directly without the inner `nginx` container) with Force SSL enabled.
+Log into NPM (port `81`) and forward your domain to the host `nginx`, port `80`. Enable **Websockets Support** (needed by the chat) and **Force SSL**.
 
 (Note: Stream ingestion ports `9999-10010` bypass the proxy and remain publicly accessible for your SRT streaming sources).
 
@@ -468,9 +397,9 @@ The stack uses healthchecks and `condition: service_healthy` dependencies so dow
 | Service | Probe / Command | Interval | Timeout | Retries | Start Period | Dependents Waiting (`service_healthy`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | `fov-db` | `pg_isready -U root -d fovwebdb` | `10s` | `5s` | `10` | — | `backend` |
-| `backend` | `node` HTTP `GET` to `[http://127.0.0.1](http://127.0.0.1):${PORT:-4000}/api` (expects status `< 500`) | `10s` | `5s` | `10` | `15s` | `frontend`, `demo`, `nginx` |
-| `frontend` | `node` HTTP `GET` to `[http://127.0.0.1:4200/](http://127.0.0.1:4200/)` (expects status `< 500`) | `10s` | `5s` | `10` | `10s` | `demo`, `nginx` |
-| `nginx` | `wget -qO- [http://127.0.0.1:80/](http://127.0.0.1:80/) > /dev/null || exit 1` | `10s` | `5s` | `10` | `10s` | — |
+| `backend` | `node` HTTP `GET` to `http://127.0.0.1:4000/api/health` (expects status `200`, so the database must answer too) | `10s` | `5s` | `10` | `15s` | `frontend`, `demo`, `nginx` |
+| `frontend` | `node` HTTP `GET` to `http://127.0.0.1:4200/` (expects status `< 500`) | `10s` | `5s` | `10` | `10s` | `demo`, `nginx` |
+| `nginx` | `wget -qO- http://127.0.0.1:80/` | `10s` | `5s` | `10` | `10s` | — |
 | `demo` | None configured (waits for `backend` and `frontend` to become healthy) | — | — | — | — | — |
 
 ### Environment Variables Reference
@@ -481,7 +410,6 @@ These variables are defined in `.env` and referenced across the stack:
 | --- | --- | --- |
 | `DB_PASSWORD` | Secure root password for PostgreSQL (`POSTGRES_PASSWORD` / `DB_PASSWORD`). | `your_secure_db_password_here` |
 | `SRT_URL` | Endpoint hostname or IP for SRT video streaming endpoints. | `127.0.0.1` |
-| `API_URL` | Public API URL exposed through Nginx (e.g., `http://localhost:4200/api` or `[https://your-domain.com/api](https://your-domain.com/api)`). | `http://localhost:4200/api` |
 | `JWT_SECRET` | Secret key for generating JSON Web Tokens. | `your_jwt_secret_here` |
 | `JWT_EXPIRES_IN` | Token expiration timeframe. | `7d` |
 | `TWITCH_ID` | Twitch API public client ID. | `your_twitch_client_id_here` |

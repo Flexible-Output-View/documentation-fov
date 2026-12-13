@@ -26,7 +26,7 @@ To ensure a welcoming, safe, and professional environment, the following behavio
 
 ## Disagreements & Governance
 
-We resolve technical and project-related disagreements by **majority decision** within the core team (as outlined in our [Contribution Guidelines](./contributing.md)). Keep discussions constructive, professional, and focused on what's best for FOV and its users.
+We resolve technical and project-related disagreements by **majority decision** within the core team (as outlined in our [Contribution Guidelines](https://flexible-output-view.github.io/documentation-fov/contributing.html)). Keep discussions constructive, professional, and focused on what's best for FOV and its users.
 
 
 ## Reporting Issues & Enforcement

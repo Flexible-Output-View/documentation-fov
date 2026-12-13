@@ -60,7 +60,7 @@ All project code and documentation are hosted under the official [Flexible Outpu
 The main internal GitHub project board is currently private (managed under the Epitech EIP framework) and accessible exclusively to the FOV team.
 
 > [!NOTE]
-> We plan to release a public mini GitHub project with a global roadmap to the public soon. Keeping the internal project board up-to-date remains **mandatory** for all active team contributors.
+> The public version of our plans is the [Roadmap](./roadmap.md): what is done, what is started and what is open to contributions. Keeping the internal project board up-to-date remains **mandatory** for all active team contributors.
 
 ---
 
@@ -101,8 +101,9 @@ We strongly encourage users and contributors to open issues on GitHub for bug re
 
 ### Git Branch Rules
 Our repository structure relies on two primary long-lived branches alongside feature branches:
-* **`dev` (Integration Branch):** All active development happens here. **Every pull request must target and merge into `dev`.**
+* **`dev` (Integration Branch):** All active development happens here. **Every pull request must target and merge into `dev`**, on `web-fov` and `obs-studio-fov`.
 * **`main` / `master` (Production Branch):** Stable, production-ready code. This branch **only** receives commits by merging `dev` into it. Direct commits or PRs into `main`/`master` are strictly prohibited.
+* **Exception:** `documentation-fov` has no `dev` branch. Its pull requests target `main`, and the site is published at each merge.
 
 #### Feature Branches & Cleanup
 * Create dedicated Git branches for every feature or bug fix (ideally using GitHub's "Create a branch" button directly from your assigned issue).
@@ -131,19 +132,20 @@ Where **PREFIX** is:
 * `UPDATE`: Updating an existing feature.
 * `FIX`: Fixing a bug.
 * `RM`: Removing a functionality or file.
-* `DOC`: Adding or updating documentation.
+* `DOCS`: Adding or updating documentation.
 * `REFACT`: Refactoring code without altering functionality.
 * `TEST`: Adding or updating tests.
 * `MERGE`: Merging a branch via pull request.
+* `FEAT`: Same as `ADD`. Only `web-fov` accepts it, so prefer `ADD`.
 
 ### Pull Requests & How to Submit a Change
-Pull requests (PRs) are **mandatory** for introducing changes into `dev`.
+Pull requests (PRs) are **mandatory** for introducing changes into `dev` (or into `main` for `documentation-fov`).
 
 #### Step-by-Step Submission Workflow:
-1. **Fork & Branch:** Create a dedicated feature branch off `dev`.
+1. **Fork & Branch:** Create a dedicated feature branch off `dev` (off `main` for `documentation-fov`).
 2. **Implement & Test:** Code your changes following project conventions, apply formatters, and perform local testing.
 3. **Commit:** Commit your changes using the standardized commit message format.
-4. **Open PR:** Submit a Pull Request targeting the `dev` branch, referencing any related issues or discussions.
+4. **Open PR:** Submit a Pull Request targeting the `dev` branch (`main` for `documentation-fov`), referencing any related issues or discussions.
 
 #### PR Requirements & Review Policy
 * **Mandatory Review:** **All PRs must be reviewed and approved by at least one member of the team** before merging.

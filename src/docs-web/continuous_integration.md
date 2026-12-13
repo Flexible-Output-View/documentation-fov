@@ -11,11 +11,13 @@ To maintain code quality and automate releases for the FOV web stack (`web-fov`)
 | **Commit Lint** | Push (excl. `ga-ignore-*`) | GitHub-hosted | Enforces commit message standards via script |
 | **Backend Tests & Lint** | Push (`backend/**`), PR (`main`, `dev`) | GitHub-hosted | Runs ESLint, unit/integration tests, & coverage |
 | **Angular Tests** | Push (`fov-angular/**`), PR (`main`, `dev`) | GitHub-hosted | Checks Prettier formatting, then runs the frontend Angular test suite & coverage |
-| **Integration Test** | Push (`master`, `dev`), PR (`master`, `dev`, `dependabot/**`) | GitHub-hosted (Ubuntu) | End-to-end streaming & stack validation with OBS fork |
+| **Integration Test** | Push (`main`, `dev`), PR (`main`, `dev`, `bump-dependencies`, `dependabot/**`) | GitHub-hosted (Ubuntu) | End-to-end streaming & stack validation with OBS fork |
 | **Build & Push Images** | Push (`main`, `dev`), Tags (`v*`) | GitHub-hosted | Builds & publishes Docker images to GHCR |
 | **Development Deployment** | Push to `dev` | Self-hosted (`deploy`) | Deploys stack to internal testing server |
 | **Production Deployment** | Push to `main` | Self-hosted (`public`, `master`) | Deploys stack to public production |
-| **Frontend Accessibility** | Push to `main` | GitHub-hosted | Audits WCAG compliance & opens issues |
+| **Frontend Accessibility Audit** | Push (`fov-angular/**`), PR (`main`, `dev`) | GitHub-hosted | Checks every page with axe-core before the merge |
+| **Frontend Accessibility** | Push to `main` | GitHub-hosted | Scans the pages with the GitHub Accessibility Scanner & opens issues |
+| **Dependency-Track SBOM** | Push and PR (`main`, `dev`) that change a dependency file, every Monday | GitHub-hosted | Lists the dependencies and sends the list to Dependency-Track |
 
 ---
 
@@ -57,6 +59,27 @@ Checks the frontend formatting with Prettier, then executes the full Angular fro
 
 The regressions these tests catch are documented in [Regressions Caught by Tests](./regressions.md). A case where the pipeline stopped a broken change before it reached `dev` is documented in [Broken Changes Stopped by the Pipeline](./pipeline_catches.md).
 
+### Frontend Accessibility Audit
+
+[![FOV Frontend Accessibility Audit](https://github.com/Flexible-Output-View/web-fov/actions/workflows/fov-frontend-accessibility-audit.yml/badge.svg)](https://github.com/Flexible-Output-View/web-fov/actions/workflows/fov-frontend-accessibility-audit.yml)
+
+Opens every page of the website in Chrome and checks it with axe-core.
+
+- **Triggers:** Pushes affecting `fov-angular/**` (or workflow file) and Pull Requests targeting `main` or `dev`.
+- **Runner:** GitHub-hosted (`ubuntu-latest`).
+- **Target:** Runs `npm run test:a11y`: WCAG 2.2 level AA, light and dark themes, desktop and mobile.
+- **Results:** The job fails if a page breaks a rule. The report is uploaded as the `accessibility-report` artifact.
+
+### Dependency-Track SBOM
+
+[![Dependency-Track SBOM](https://github.com/Flexible-Output-View/web-fov/actions/workflows/dependency-track.yml/badge.svg)](https://github.com/Flexible-Output-View/web-fov/actions/workflows/dependency-track.yml)
+
+Writes the list of the npm dependencies (SBOM) of the backend and of the frontend, and sends it to our [Dependency-Track](https://dependencytrack.org) server, which compares it with the known vulnerabilities.
+
+- **Triggers:** Pushes and Pull Requests on `main` or `dev` that change a `package.json` or a lockfile, every Monday, and by hand.
+- **Runner:** GitHub-hosted (`ubuntu-latest`).
+- **Results:** The two lists are uploaded as the `sbom-cyclonedx` artifact. If the server address or its key is missing, the upload to Dependency-Track is skipped.
+
 ---
 
 ## End-to-End Integration
@@ -67,7 +90,7 @@ The regressions these tests catch are documented in [Regressions Caught by Tests
 
 Runs a full-stack integration test simulating a live streaming workflow between the web platform and our compiled custom OBS fork (`obs-studio-fov`).
 
-- **Triggers:** Pushes to `master` and `dev`, plus Pull Requests targeting `master`, `dev`, `bump-dependencies`, or `dependabot/**`.
+- **Triggers:** Pushes to `main` and `dev`, plus Pull Requests targeting `main`, `dev`, `bump-dependencies`, or `dependabot/**`.
 - **Runner:** GitHub-hosted (`ubuntu-latest`) with a 90-minute timeout.
 - **Workflow Steps:**
   1. Sets up Docker and checks out `web-fov` with submodules, cloning `obs-studio-fov` (dev branch).

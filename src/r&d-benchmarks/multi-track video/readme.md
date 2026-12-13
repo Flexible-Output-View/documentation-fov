@@ -69,7 +69,7 @@ However, this experiment raises potential issues: performance is reduced due to 
 Furthermore, the number of video players capable of switching or viewing multiple video tracks remains a minority.
 
 ## Technical Choice and Comparison of Transport Technologies
-The choice of the streaming protocol to use (RTMP, HLS, MPEG Dash, WebRTC, SRT, custom, etc.) is detailed in the document [Video Transport Protocols](../video%20transport%20protocols/readme.md)
+The choice of the streaming protocol to use (RTMP, HLS, MPEG Dash, WebRTC, SRT, custom, etc.) is detailed in the document [Video Transport Protocols](../video%20transport%20protocols/index.html)
 
 ### Playback in a Browser
 Since browsers do not natively support playing a stream containing multiple tracks simultaneously, it is necessary to implement conversion at the backend level and implement synchronization logic in the web player: [Multi track video player](../multi-track%20video%20player/researches.md)

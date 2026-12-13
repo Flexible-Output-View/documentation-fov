@@ -45,7 +45,7 @@ Examples, copied from our tests:
 
 | Problem | Effect | Status |
 | :--- | :--- | :--- |
-| **Passwords and stream keys in the logs.** On malformed JSON the raw request body was logged, passwords included, and a failed stop request logged the stream key itself. | Anyone who can read the logs could read passwords, or stream with someone else's key | Fixed on December 13, 2026: the error handler records only a log-safe message and the stop endpoint never logs the key (D21). |
+| **Passwords and stream keys in the logs.** On malformed JSON the raw request body was logged, passwords included, and a failed stop request logged the stream key itself. | Anyone who can read the logs could read passwords, or stream with someone else's key | Fixed on December 12, 2026: the error handler records only a log-safe message and the stop endpoint never logs the key (D21). |
 | **No time in the line itself.** Times only came from Docker. | Logs copied out of Docker lost their time | Fixed on December 13, 2026: every line starts with an ISO 8601 UTC timestamp (D15). |
 | **FFmpeg progress flooded the backend log.** FFmpeg writes a line per segment and a progress line every second, for each stream. | Real events were lost among the FFmpeg lines | Fixed on December 13, 2026: FFmpeg stderr is read line by line, progress goes to `DEBUG` and errors stay at `ERROR` (D15). Set `LOG_LEVEL=debug` to see it. |
 | **Stack traces for client errors.** A malformed request (400) produced 17 lines. | Client mistakes looked like server failures | Fixed: one line at `INFO`, without a stack trace (D15). |
@@ -53,7 +53,7 @@ Examples, copied from our tests:
 | **Refusals without context.** A 503 did not say which stream, nor that all ports were taken. | The team could not tell who was refused, or why | Fixed on December 13, 2026: the 503 line carries `streamId` and `portsInUse` (D15). |
 | **Viewer-side errors stay in the browser.** | The team does not know when viewers see frozen streams | Tracked as debt item [D23](../code_quality.md#3-technical-debt-log). |
 
-The log format problems were tracked as D15 and D21 in [Code Quality Measurements](../code_quality.md#3-technical-debt-log); both were fixed on December 13, 2026.
+The log format problems were tracked as D15 and D21 in [Code Quality Measurements](../code_quality.md#3-technical-debt-log); D21 was fixed on December 12, 2026 and D15 on December 13, 2026.
 
 ## Using the logs during an incident
 

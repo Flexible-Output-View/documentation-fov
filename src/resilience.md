@@ -1,6 +1,6 @@
 # Resilience
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
 This section describes how FOV behaves when something goes wrong: a bad request, a service that stops, a streamer who disconnects, a traffic peak. It records what we planned for, what we tested on purpose, and what we found.
 
@@ -39,4 +39,4 @@ We tested on December 10, 2026, on `web-fov` `dev` (`7c35132`), on a local copy 
 | A stream that is registered but never receives video keeps its ingest port, with no time limit | D22 |
 | When a stream stops or the server is lost, the viewer keeps seeing "EN DIRECT" on a frozen image, with no message | D23 |
 
-**Update — December 12, 2026:** D19 and D21 are fixed in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258) (see the [update in Resilience Scenarios](./resilience/scenarios.md#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)). D20, D22 and D23 remain open.
+**Update — December 12, 2026:** D19 and D21 are fixed in [web-fov PR #258](https://github.com/Flexible-Output-View/web-fov/pull/258) (see the [update in Resilience Scenarios](./resilience/scenarios.md#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)). On December 13, we stopped PostgreSQL again during a live stream, with the full Docker stack: the stream never stopped ([R2 replay](./resilience/scenarios.md#r2-replay--december-13-2026)). D20, D22 and D23 remain open.

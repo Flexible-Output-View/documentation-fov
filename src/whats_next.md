@@ -36,13 +36,13 @@ That doesn't mean the project is dead. We're leaving it in a state where it can 
 - Full source code (backend, frontend and OBS fork).
 - Docker Compose setup that runs the whole stack locally.
 - `README.md` with setup, architecture overview, and known limitations.
-- `SECURITY.md` with our current security posture and known gaps.
+- A [Security page](./docs-web/docs-backend/SECURITY.md) with our current security posture and known gaps.
 - Documentation for the OBS-FOV build (install, start a stream, configure the endpoint).
 - Release artifacts for Windows, macOS, and Linux.
 - **Open GitHub issues** covering known bugs, unimplemented features, and security improvements.
 - `good first issue` **labels** for newcomers.
 - `help wanted` **labels** for issues that need specific expertise (HLS, SRT, multi-track sync).
-- CI running on pull requests (build + basic tests).
+- CI running on pull requests: builds, unit and integration tests, coverage, accessibility and an end-to-end test (see the [Testing Policy](./testing_policy.md)).
 
 ---
 
@@ -81,12 +81,12 @@ We'd only consider it after **24 months of complete inactivity**, and only clean
 
 ### What is fragile
 
-- **Security** has known gaps — see `SECURITY.md`.
+- **Security** has known gaps — see the [Security page](./docs-web/docs-backend/SECURITY.md).
 - **OBS fork** tracks an old upstream. Rebuilding against a newer OBS is non-trivial.
 
 ### Where to start
 
-1. Read `README.md` and `SECURITY.md`.
+1. Read `README.md`, the [Security page](./docs-web/docs-backend/SECURITY.md) and the [technical debt log](./code_quality.md#3-technical-debt-log).
 2. Run the stack with Docker Compose.
 3. Pick a `good first issue`.
 4. Run `npm audit` on both backend and frontend.
@@ -100,12 +100,12 @@ We'd only consider it after **24 months of complete inactivity**, and only clean
 - **Maintained after?** Probably not actively. Best-effort.
 - **Archived?** No, unless 24 months of inactivity.
 - **Forkable?** Yes, under the project license.
-- **Documented for takeover?** Yes — this file, `README.md`, `SECURITY.md`, and open issues.
+- **Documented for takeover?** Yes — this file, `README.md`, the [Security page](./docs-web/docs-backend/SECURITY.md), the [technical debt log](./code_quality.md#3-technical-debt-log) and open issues.
 
 If you pick it up: welcome, and good luck.
 
 ---
 
 **Document Version**: 1.0  
-**Last Updated**: October 2026  
+**Last Updated**: December 13, 2026  
 **Applies from**: February 2027 (after EIP defense)

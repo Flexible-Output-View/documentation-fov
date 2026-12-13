@@ -126,7 +126,7 @@ The API answers errors in JSON: `{"error": "..."}`, or `{"errors": {"field": "..
 | 413 | The request is too big |
 | 429 | Too many requests |
 | 500 | Unexpected error. The details are in the server logs, not in the answer. |
-| 503 | The server cannot start this stream for now |
+| 503 | The server cannot start this stream for now, or the database is unavailable |
 
 On the website, the message is shown next to the form or the field.
 
