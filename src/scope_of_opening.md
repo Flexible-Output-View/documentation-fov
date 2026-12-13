@@ -1,6 +1,6 @@
 # Scope of Opening
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
 This page says what is open in FOV, what stays closed, and why.
 
@@ -12,7 +12,7 @@ This page says what is open in FOV, what stays closed, and why.
 
 | Repository | What it contains | License |
 | :--- | :--- | :--- |
-| [`obs-studio-fov`](https://github.com/Flexible-Output-View/obs-studio-fov) | FOV Software, our fork of OBS Studio that sends several video and audio tracks | [GPLv2](https://github.com/Flexible-Output-View/obs-studio-fov/blob/master/COPYING) |
+| [`obs-studio-fov`](https://github.com/Flexible-Output-View/obs-studio-fov) | FOV Software, our fork of OBS Studio that sends several video and audio tracks | [GPL-2.0-or-later](https://github.com/Flexible-Output-View/obs-studio-fov/blob/master/COPYING) |
 | [`web-fov`](https://github.com/Flexible-Output-View/web-fov) | The website, the multi-track player, the backend, and the Docker files to run everything | [MIT](https://github.com/Flexible-Output-View/web-fov/blob/main/LICENSE) |
 | [`documentation-fov`](https://github.com/Flexible-Output-View/documentation-fov) | This documentation | [CC BY-SA 4.0](https://github.com/Flexible-Output-View/documentation-fov/blob/main/LICENSE) |
 
@@ -22,7 +22,7 @@ We also keep a public fork of [`moq`](https://github.com/Flexible-Output-View/mo
 
 ### FOV Software: we build on OBS Studio
 
-FOV Software is a fork of OBS Studio, which is released under GPLv2. This license requires anyone who distributes a modified version to share its source code under the same license. So we keep the license of OBS, and a closed version was not an option.
+FOV Software is a fork of OBS Studio, which is released under GPL-2.0-or-later (version 2 of the GPL, or any later version). This license requires anyone who distributes a modified version to share its source code under the same license. So we keep the license of OBS, and a closed version was not an option.
 
 It is also fair: we build on the work of the OBS community, and anyone can reuse ours in return.
 
