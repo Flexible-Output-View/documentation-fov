@@ -1,6 +1,6 @@
 # Running the Tests
 
-> **Last Updated:** December 10, 2026
+> **Last Updated:** December 13, 2026
 
 This page explains how to run the automated tests of the FOV web platform (`web-fov`) on your machine: the backend (Node.js) and the frontend (Angular).
 
@@ -50,11 +50,11 @@ npm ci
 | `npm run test:integration` | Runs the PostgreSQL integration tests (see below) |
 | `npm run lint` | Runs ESLint, as the CI does |
 
-**Expected result** of `npm test` on `dev` (December 10, 2026):
+**Expected result** of `npm test` on `dev` (December 13, 2026):
 
 ```text
-Test Suites: 1 skipped, 18 passed, 18 of 19 total
-Tests:       6 skipped, 209 passed, 215 total
+Test Suites: 1 skipped, 26 passed, 26 of 27 total
+Tests:       7 skipped, 382 passed, 389 total
 ```
 
 The skipped suite is the PostgreSQL integration test. It only runs with `npm run test:integration`.
@@ -114,10 +114,10 @@ export const environment = {
 | `npm test` | Runs the tests and re-runs them every time you save a file. Stop with `Ctrl+C`. |
 | `npm run test:a11y` | Builds the app and runs the accessibility audit with axe-core in Chrome (see below) |
 
-**Expected result** of `npx ng test --watch=false` on `dev` (December 10, 2026):
+**Expected result** of `npx ng test --watch=false` on `dev` (December 13, 2026):
 
 ```text
-TOTAL: 686 SUCCESS
+TOTAL: 699 SUCCESS
 ```
 
 ### Accessibility audit
@@ -134,7 +134,7 @@ The report is written to `fov-angular/dist/a11y-report.json`.
 
 ## End-to-End Test
 
-The end-to-end test streams from the OBS fork to the web platform and checks that the API lists the stream with its 4 tracks. It needs a compiled OBS fork, a virtual display and a virtual sound card, so we only run it in GitHub Actions, on every push and Pull Request to `dev` and `master`.
+The end-to-end test streams from the OBS fork to the web platform and checks that the API lists the stream with its 4 tracks. It needs a compiled OBS fork, a virtual display and a virtual sound card, so we only run it in GitHub Actions, on every push and Pull Request to `dev` and `main`.
 
 To run it by hand, follow the steps of the `.github/workflows/fov-integration-test.yml` workflow. They are described in [Continuous Integration](./continuous_integration.md#integration-test). You will also need [Building FOV Software](../docs-obs/building.md) and the [Deployment Guide](./deploy_aio.md).
 

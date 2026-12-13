@@ -1,13 +1,13 @@
 # Resilience Scenarios
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
 We broke FOV on purpose in 2 scenarios. For each one, we wrote down what we expected before running it, then recorded what actually happened.
 
 | # | Scenario | Type | Result |
 | :--- | :--- | :--- | :--- |
 | R1 | [Malformed requests to the API and to the stream registration](#r1-malformed-input) | Malformed input | ✅ As expected, but a password ends up in the logs (fixed on December 12, 2026 — see the [update](#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)) |
-| R2 | [PostgreSQL stops during a live stream](#r2-postgresql-stops-during-a-live-stream) | Service cut off | ❌ The whole backend falls over (fixed on December 12, 2026 — see the [update](#update--december-12-2026-r1-and-r2-after-the-d19d21-fixes)) |
+| R2 | [PostgreSQL stops during a live stream](#r2-postgresql-stops-during-a-live-stream) | Service cut off | ❌ The whole backend falls over on December 10. ✅ Fixed on December 12, and confirmed on December 13: the live stream keeps playing (see the [replay](#r2-replay--december-13-2026)) |
 
 ## Test setup
 
@@ -118,7 +118,55 @@ The December 10 results above are kept as the record of those runs. The two faul
 | Malformed login JSON (`{"password":"...",}`) | 400, and the password written in clear in an 11-line stack trace (R1) | 400 unchanged, and one log line: `POST /api/auth/login 400: Malformed JSON in request body` |
 | Stop request whose stream key cannot be checked | The stream key written in the log | Only the error message is logged; the key never appears |
 
-**How this replay was run.** No Docker was available on the machine used for the fix, so R1/R2 were replayed in a targeted harness instead of with `docker stop`: the real `pg` pool emitting the `57P01` admin-shutdown error, the real categories and media routes against an unreachable database, and the real JSON parser fed with the malformed login body from R1. The same checks are also covered by automated tests in `web-fov` (`db.test.js`, `errorHandler.test.js`, `mediaServer.test.js`; the full backend suite passes, 344 tests). What remains is the full-stack Docker replay of R2 (demo stream running, `docker stop`/`docker start` on `fov-db`) on a dev server — [How to run the scenarios again](#how-to-run-the-scenarios-again) below. D20 is unchanged by this fix.
+**How this replay was run.** No Docker was available on the machine used for the fix, so R1/R2 were replayed in a targeted harness instead of with `docker stop`: the real `pg` pool emitting the `57P01` admin-shutdown error, the real categories and media routes against an unreachable database, and the real JSON parser fed with the malformed login body from R1. The same checks are also covered by automated tests in `web-fov` (`db.test.js`, `errorHandler.test.js`, `mediaServer.test.js`; the full backend suite passes, 344 tests). The full Docker replay of R2 was done the next day (see below). D20 is unchanged by this fix: it was fixed separately on December 13 (see the [D20 check](#d20-check--december-13-2026)).
+
+---
+
+## R2 replay — December 13, 2026
+
+We ran R2 again as on December 10: the full Docker stack with the production layout (`docker-compose.yml`), and the demo stream sending 2 video and 2 audio tracks. The code is commit `98b54be` of `web-fov`, which has the same code as `dev` (`f935d8f`). Times are in UTC.
+
+| Time | Event |
+| :--- | :--- |
+| 13:12:41 | `docker stop` on the database |
+| 13:12:47 (+6 s) | `/api/categories` and `/api/health` answer 503. **The video playlist answers 200, with new segments.** |
+| 13:13:27 (+46 s) | Same result at each check since the cut: the stream went from segment 3 to segment 13, and the backend did not restart. `docker start` on the database. |
+| 13:13:31 | Every endpoint answers 200, 4 seconds after the database started. The stream is still listed, with its 4 tracks. |
+| 13:14:06 | The stream continues, at segment 28. Still no restart. |
+
+Backend logs, relevant lines only:
+
+```text
+ERROR [db] PostgreSQL pool error {"code":"57P01","message":"terminating connection due to administrator command"}
+ERROR [api] Error processing stream {"streamId":"u1","message":"getaddrinfo ENOTFOUND fov-db"}
+```
+
+| | December 10 | December 13 |
+| :--- | :--- | :--- |
+| Backend restarts | 7 | 0 |
+| Live stream | Ended | Never stopped |
+| Back to normal after the database | 6 seconds for the API, about 1 minute for the stream | 4 seconds for the API, nothing to recover for the stream |
+
+**What we noticed.** During the outage, `GET /api/streams/available` answers `200 []` instead of an error. Viewers who are already watching see no difference, but the home page says that nobody is live (debt item D23).
+
+**Verdict.** ✅ The backend now degrades as we decided in [When a Dependency Goes Down](./dependency_failures.md).
+
+---
+
+## D20 check — December 13, 2026
+
+The development server can now restart its backend. The fix is one line in `docker-compose.dev.yml` ([web-fov PR #261](https://github.com/Flexible-Output-View/web-fov/pull/261)): `mode: 01777` on the `tmpfs` folder, so that it stays writable when Docker restarts the container.
+
+Losing PostgreSQL no longer stops the backend, so we stopped the backend process ourselves (`kill -TERM 1` inside the container). We did it on the full stack with the development server layout and the demo stream running, once without the new line and once with it.
+
+| | Without the line | With the line |
+| :--- | :--- | :--- |
+| HLS folder after the restart | `drwxr-xr-x root` | `drwxrwxrwt root` |
+| API 5 seconds later | 502 | 200 |
+| API 1 minute later | No answer, 10 restarts (`EACCES: permission denied`) | 200, 1 restart |
+| Demo stream | Does not come back | Back with its 4 tracks within 15 seconds, because the demo service registers it again |
+
+**Verdict.** ✅ The backend comes back by itself on the development server too. The live streams still end when it restarts ([issue #112](https://github.com/Flexible-Output-View/web-fov/issues/112)).
 
 ---
 

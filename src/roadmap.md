@@ -48,9 +48,9 @@ To achieve a professional standard of quality and performance, our development e
 * **Responsive Design:** Ensure global site responsiveness, focusing heavily on mobile views for the multi-stream player.
 * ✅ **Documentation:** Clean up repository README files and establish a centralized, publicly accessible documentation hub.
 * ✅ **Desktop Client (OBS):** Implement source selection capabilities to easily show or hide specific output streams.
-* 🔄 **R&D / Prototyping:** Explore and test cutting-edge technologies (such as Media Over QUIC) to address technical bottlenecks.
-  * A [prototype](./r&d-benchmarks/media%20over%20quic/readme.md) works. Its integration is a draft (see [web-fov #169](https://github.com/Flexible-Output-View/web-fov/pull/169) and [obs-studio-fov #59](https://github.com/Flexible-Output-View/obs-studio-fov/pull/59))
-  * Open to contributions
+* ✅ **R&D / Prototyping:** Explore and test cutting-edge technologies (such as Media Over QUIC) to address technical bottlenecks.
+  * Media Over QUIC: the [prototype](./r&d-benchmarks/media%20over%20quic/index.html) works, but it is not ready for production, so we stopped and archived it
+  * Open to contributions: anyone can continue from the archived code ([web-fov](https://github.com/Flexible-Output-View/web-fov/releases/tag/archive%2Fmoq), [obs-studio-fov](https://github.com/Flexible-Output-View/obs-studio-fov/releases/tag/archive%2Fmoq))
 
 ### 🟡 Medium Priority — October to December 2026
 * ✅ **Accounts & Sessions:** Implement user registration and login workflows.

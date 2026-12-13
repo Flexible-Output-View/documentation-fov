@@ -22,7 +22,7 @@ A useful log line answers 4 questions: **what** happened, **when**, in **which p
 | :--- | :--- | :--- | :--- | :--- |
 | **FOV Software** | ✅ A sentence per event, logged at the `info`, `warning` or `error` level | ✅ OBS adds the time to every line | ✅ Every line starts with `FOV Service` or `FOV:` | ✅ Backend address, HTTP code, and the backend's answer |
 | **Backend, ingest** | ✅ One line per event (`Stream registered`, `FFmpeg exited`) | ✅ ISO 8601 time at the start of every line | ✅ `[ingest]` on every line | ✅ Track counts, port, FFmpeg exit code |
-| **Backend, API** | ✅ One line per request (`GET /api/health 200`), except HLS video segments, with the error detail for a 5xx | ✅ ISO 8601 time at the start of every line | ✅ `[api]`, `[db]`, `[chat]`, `[twitch]` or `[server]` | ✅ Request id (also returned in `X-Request-Id`), method, path, status, duration; 503 refusals name the stream and the number of ports in use. |
+| **Backend, API** | ✅ One line per request (`GET /api/health 200`), except HLS video segments, with the error detail for a 5xx | ✅ ISO 8601 time at the start of every line | ✅ `[api]`, `[db]`, `[chat]` or `[server]` | ✅ Request id (also returned in `X-Request-Id`), method, path, status, duration; 503 refusals name the stream and the number of ports in use. |
 | **Player** | ✅ One line per event | ⚠️ Browser time, on the viewer's machine only | ✅ `[FOV]` and the track name, for example `[FOV] [BigBuckBunny]` | ✅ Buffer, drift and hls.js error details |
 
 Examples, copied from our tests:
@@ -45,7 +45,7 @@ Examples, copied from our tests:
 
 | Problem | Effect | Status |
 | :--- | :--- | :--- |
-| **Passwords and stream keys in the logs.** On malformed JSON the raw request body was logged, passwords included, and a failed stop request logged the stream key itself. | Anyone who can read the logs could read passwords, or stream with someone else's key | Fixed on December 13, 2026: the error handler records only a log-safe message and the stop endpoint never logs the key (D21). |
+| **Passwords and stream keys in the logs.** On malformed JSON the raw request body was logged, passwords included, and a failed stop request logged the stream key itself. | Anyone who can read the logs could read passwords, or stream with someone else's key | Fixed on December 12, 2026: the error handler records only a log-safe message and the stop endpoint never logs the key (D21). |
 | **No time in the line itself.** Times only came from Docker. | Logs copied out of Docker lost their time | Fixed on December 13, 2026: every line starts with an ISO 8601 UTC timestamp (D15). |
 | **FFmpeg progress flooded the backend log.** FFmpeg writes a line per segment and a progress line every second, for each stream. | Real events were lost among the FFmpeg lines | Fixed on December 13, 2026: FFmpeg stderr is read line by line, progress goes to `DEBUG` and errors stay at `ERROR` (D15). Set `LOG_LEVEL=debug` to see it. |
 | **Stack traces for client errors.** A malformed request (400) produced 17 lines. | Client mistakes looked like server failures | Fixed: one line at `INFO`, without a stack trace (D15). |
@@ -53,7 +53,7 @@ Examples, copied from our tests:
 | **Refusals without context.** A 503 did not say which stream, nor that all ports were taken. | The team could not tell who was refused, or why | Fixed on December 13, 2026: the 503 line carries `streamId` and `portsInUse` (D15). |
 | **Viewer-side errors stay in the browser.** | The team does not know when viewers see frozen streams | Tracked as debt item [D23](../code_quality.md#3-technical-debt-log). |
 
-The log format problems were tracked as D15 and D21 in [Code Quality Measurements](../code_quality.md#3-technical-debt-log); both were fixed on December 13, 2026.
+The log format problems were tracked as D15 and D21 in [Code Quality Measurements](../code_quality.md#3-technical-debt-log); D21 was fixed on December 12, 2026 and D15 on December 13, 2026.
 
 ## Using the logs during an incident
 
@@ -66,7 +66,7 @@ FFmpeg progress is hidden by default (`LOG_LEVEL=info`), so no `grep` filter is 
 | Viewers say that a stream is frozen | `docker compose logs --since 15m backend` | `[ingest] FFmpeg exited` with `streamId` and `code` |
 | The site does not answer | `docker compose ps`, then `docker compose logs --since 15m backend` | A growing restart count, then `[ingest] Uncaught exception` (cause of the crash) or `[server] Unable to start backend` (cause of the failed restart) |
 | The database is suspected | `docker compose logs fov-db`, and the backend logs | `terminating connection`, `ENOTFOUND fov-db`, `ECONNREFUSED` |
-| "Catégories populaires" is empty | Backend logs | `[twitch]` and the single 500 line with the request id; set `LOG_LEVEL=debug` for the FFmpeg and detail lines |
+| "Catégories populaires" is empty | Backend logs | `[api] GET /api/twitch/top-categories 500`. The `error` part of the line gives the reason. |
 
 ## The format
 
@@ -80,7 +80,7 @@ Every backend line follows the same pattern (`backend/src/logger.js`):
 
 - **When:** an ISO 8601 time in UTC, at the start of the line.
 - **What:** a level (`ERROR`, `WARN`, `INFO`, `DEBUG`) and one sentence.
-- **Where:** the component in brackets: `api`, `ingest`, `db`, `chat`, `twitch`, `server`.
+- **Where:** the component in brackets: `api` (Twitch requests included), `ingest`, `db`, `chat`, `server`.
 - **Context:** the identifiers needed to act, such as stream, route, request identifier, HTTP code and duration.
 
 Rules:

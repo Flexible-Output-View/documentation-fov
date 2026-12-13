@@ -16,6 +16,7 @@ This document presents the Continuous Integration (CI) setup used by our reposit
 | **Windows & macOS Builds** | Push | Self-hosted (`windows`, `x64`) & GitHub-hosted (`macos-15`) | Compiles multi-platform release binaries |
 | **Flatpak Build** | Push (`dev`, `master`, `flatpak`, tags) | Container (`flathub-infra`) on Ubuntu | Packages the Linux application as a Flatpak bundle |
 | **End-to-End Integration Test** | Push (`master`, `dev`), Pull Request (`dev`, `master`, `dependabot/**`) | GitHub-hosted (`ubuntu-latest`) | Validates streaming workflow with `web-fov` |
+| **Dependency-Track SBOM** | Push and Pull Request (`dev`, `master`) that change `buildspec.json` or `.gitmodules`, every Monday | GitHub-hosted (`ubuntu-latest`) | Lists the dependencies and sends the list to Dependency-Track |
 
 ---
 
@@ -67,6 +68,17 @@ Analyzes C/C++ source code using `cppcheck` to detect potential bugs, memory iss
 * **Triggers:** Runs as part of the Linux CI & Analysis pipeline on pushes and pull requests.
 * **Runner:** GitHub-hosted (`ubuntu-24.04`) using artifacts from the Linux build step.
 * **Results:** Inline warnings and error notices are published to the GitHub pull request view. Full execution logs are uploaded as a `cppcheck` artifact.
+
+### Dependency-Track SBOM
+
+[![Dependency-Track SBOM](https://github.com/Flexible-Output-View/obs-studio-fov/actions/workflows/dependency-track.yml/badge.svg)](https://github.com/Flexible-Output-View/obs-studio-fov/actions/workflows/dependency-track.yml)
+
+Writes the list of the dependencies of the fork (SBOM) and sends it to our [Dependency-Track](https://dependencytrack.org) server, which compares it with the known vulnerabilities.
+
+* **Triggers:** Pushes and pull requests on `dev` or `master` that change `buildspec.json`, `.gitmodules` or the SBOM scripts, every Monday, and by hand.
+* **Runner:** GitHub-hosted (`ubuntu-latest`).
+* **Target:** Runs `.github/scripts/dependency-track/generate-sbom.sh`.
+* **Results:** The list is uploaded as the `sbom-cyclonedx` artifact. If the server address or its key is missing, the upload to Dependency-Track is skipped.
 
 ---
 

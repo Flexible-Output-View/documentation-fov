@@ -1,6 +1,6 @@
 # Testing Policy
 
-> **Last Updated:** December 12, 2026
+> **Last Updated:** December 13, 2026
 
 This page explains how the FOV team tests its software: what we protect first, which kind of test goes where, what stays manual, the coverage we aim for, and the conventions every contributor follows.
 
@@ -67,7 +67,7 @@ Every step of both flows has automated tests. They run on every change (see [Wha
 | **Integration** | A full flow across several real parts | Backend against a real PostgreSQL database (`postgres.integration.test.js`) · Stream visibility with real HLS files on disk (`streamVisibility.integration.test.js`) · Angular components rendered with their template and DOM events (`*.template.spec.ts`) | Jest with a PostgreSQL service container · Angular `TestBed` |
 | **End-to-end** | The key scenario from streamer to API: OBS streams, the web stack ingests, the API lists the stream | [FOV Integration Test](./docs-web/continuous_integration.md#integration-test): builds the OBS fork, streams 2 video and 2 audio tracks headlessly, checks that the API returns the 4 tracks with the right title and description | GitHub Actions, Docker Compose, Xvfb, Python |
 | **Static analysis** | Code that does not compile, breaks the style rules or has known defect patterns | ESLint on the backend · CodeChecker (clang-tidy) and Cppcheck on the OBS fork · Commit Lint on both repositories | GitHub Actions |
-| **Accessibility** | WCAG rules | Angular accessibility specs (`src/app/accessibility/`) · Accessibility scanner on every push to `main` | Jasmine · GitHub Accessibility Scanner |
+| **Accessibility** | WCAG rules | Angular accessibility specs (`src/app/accessibility/`) · [Accessibility Audit](./docs-web/continuous_integration.md) of every page state (`npm run test:a11y`) · Accessibility scanner on every push to `main` | Jasmine · Playwright and axe-core · GitHub Accessibility Scanner |
 
 The rule of thumb:
 
@@ -92,7 +92,8 @@ Every push and Pull Request runs the automated tests through GitHub Actions. See
 | :--- | :--- |
 | Backend unit and integration tests, coverage, ESLint | Every push touching `backend/**`, every Pull Request to `main` or `dev` |
 | Angular unit, integration and accessibility specs, coverage | Every push touching `fov-angular/**`, every Pull Request to `main` or `dev` |
-| End-to-end FOV Integration Test | Every push to `dev` or `master`, every Pull Request to `dev` or `master` |
+| Accessibility Audit (axe-core, WCAG 2.2 AA) | Every push touching `fov-angular/**`, every Pull Request to `main` or `dev` |
+| End-to-end FOV Integration Test | Every push and Pull Request to `dev` or `main` on `web-fov`, and to `dev` or `master` on `obs-studio-fov` |
 | Accessibility scanner | Every push to `main` |
 
 ### What stays manual, and why
@@ -124,11 +125,26 @@ The end-to-end test stops at the API: it checks that the stream and its tracks a
 
 ### Why these numbers
 
-- **80% overall.** Above 80%, the remaining lines are mostly logging, defensive branches and Angular wiring: covering them costs a lot and catches very little. Below 80%, whole features can go untested without anyone noticing. 80% is reachable with our current effort: the frontend has been above it since December 10, and the backend passed it on December 12 (see [Current figures](#current-figures)).
+- **80% overall.** Above 80%, the remaining lines are mostly logging, defensive branches and Angular wiring: covering them costs a lot and catches very little. Below 80%, whole features can go untested without anyone noticing. 80% is reachable with our current effort: the frontend has been above it since December 10, and the backend passed it on December 12 (see [the figures of that day](#december-12-2026-figures)).
 - **90% on the critical path.** This is where a bug stops the product, so we spend the extra effort here first. We do not aim for 100%. Part of this code talks to browser media APIs (MediaSource, hls.js) or to FFmpeg processes. The end-to-end test and manual checks cover that part more reliably than mocks.
 - **80% of branches on the critical path.** Media and ingest code is mostly error handling: decoder failures, missing tracks, network drops. Line coverage alone can hide an untested error path, and those paths caused player bugs documented in [Part 2 of Regressions Caught by Tests](./docs-web/regressions.md#part-2-bugs-found-by-hand-now-covered-by-tests).
 
 ### Current figures
+
+Measured on December 13, 2026 on `web-fov` `dev` (`f935d8f`), with `npm run test:coverage` (backend) and `ng test --code-coverage` (frontend). **All the targets are met.**
+
+| Scope | Lines | Branches | Target met |
+| :--- | :--- | :--- | :--- |
+| Backend, whole codebase | 96.6% (1535 / 1589) | 89.9% | Yes |
+| Backend, critical path | 95.7% (934 / 976) | 87.8% | Yes |
+| Frontend, whole codebase | 98.6% (2136 / 2166) | 89.2% | Yes |
+| Frontend, critical path | 99.4% (1405 / 1413) | 88.8% | Yes |
+
+`mediaServer.mjs` (ingest) is at 95.1% of lines. The critical path is 61% of the backend lines and 65% of the frontend lines. The suites count 389 backend tests (7 of them against a real PostgreSQL database) and 699 frontend tests.
+
+The two measurements below are kept to show the progress.
+
+### December 10, 2026 figures
 
 Measured on December 10, 2026 on `web-fov` `dev` (`7c35132`), with `npm run test:coverage` (backend) and `ng test --code-coverage` (frontend).
 
@@ -139,24 +155,22 @@ Measured on December 10, 2026 on `web-fov` `dev` (`7c35132`), with `npm run test
 | Frontend, whole codebase | 98.1% (2113 / 2155) | 87.7% | Yes |
 | Frontend, critical path | 99.3% (1393 / 1403) | 88.2% | Yes |
 
-The critical path is 70% of the backend lines and 65% of the frontend lines.
-
 The frontend meets all its targets since December 10, 2026. Tests added that day on `fov-player.component.ts` (hls.js wiring, synchronized start, layout and loading edge cases) raised the player from 82.1% to 99.6% of lines, with 4 uncovered lines left. Before them, on `0035f19`, the frontend was at 89.3% overall and 86.0% on the critical path.
 
-On the backend, `mediaServer.mjs` (ingest, 71.8% of lines) holds most of the missing critical-path coverage: 100 uncovered lines, mostly FFmpeg process lifecycle and SRT listener errors.
+On the backend, `mediaServer.mjs` (ingest, 71.8% of lines) held most of the missing critical-path coverage: 100 uncovered lines, mostly FFmpeg process lifecycle and SRT listener errors.
 
 Outside the critical path, `chatSocket.js` (74 lines, 0% on December 10) was the main reason the backend sat below 80% at that date.
 
-### December 12, 2026 update
+### December 12, 2026 figures
 
-On December 12, 2026 the weak backend branches were covered and the global 80% targets became blocking in CI on both sides (see [How coverage is measured and checked](#how-coverage-is-measured-and-checked) below). Re-measured locally that day on `web-fov` `dev` (`7a3e96e`, `npm run test:coverage`), the backend is at:
+On December 12, 2026 the weak backend branches were covered and the global 80% targets became blocking in CI on both sides (see [How coverage is measured and checked](#how-coverage-is-measured-and-checked) below). Re-measured locally that day on `web-fov` `dev` (`7a3e96e`, `npm run test:coverage`), the backend was at:
 
 | Scope | Lines | Branches | Target met |
 | :--- | :--- | :--- | :--- |
 | Backend, whole codebase | 93.1% | 87.6% | Yes |
 | Backend, critical path | 90.5% | 84.8% | Yes |
 
-`chatSocket.js` is now at 100% of lines, and `mediaServer.mjs` at 84.2% of lines (298 / 354) holds most of the remaining critical-path gap (100 uncovered lines in the December 10 run, 56 on December 12). The frontend figures above are the December 10 measurement; its thresholds became blocking the same day, with no new figure taken.
+`chatSocket.js` reached 100% of lines, and `mediaServer.mjs` at 84.2% of lines (298 / 354) held most of the remaining critical-path gap (100 uncovered lines in the December 10 run, 56 on December 12). The frontend was not measured again that day.
 
 ### How coverage is measured and checked
 

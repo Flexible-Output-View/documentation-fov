@@ -6,8 +6,8 @@
 
 What kind of change does this PR introduce? *(Check all that apply)*
 
-- [ ] **Build / CI (`BUILD` / `CI`):** Changes to build scripts, dependencies, or GitHub Actions workflows
-- [ ] **Documentation (`DOC`):** New pages, content updates, or typo/formatting fixes
+- [ ] **Build / CI (`UPDATE`):** Changes to build scripts, dependencies, or GitHub Actions workflows
+- [ ] **Documentation (`DOCS`):** New pages, content updates, or typo/formatting fixes
 - [ ] **Other:** *(Please describe in the Description above)*
 
 ## Checklist Before Merge
@@ -16,7 +16,7 @@ What kind of change does this PR introduce? *(Check all that apply)*
 
 - [ ] I have read the [Contribution Documentation](https://flexible-output-view.github.io/documentation-fov/contributing.html).
 - [ ] This PR was created from a dedicated branch.
-- [ ] Commit messages follow the standardized format (`PREFIX: Short description`, e.g., `ADD:`, `FIX:`, `DOC:`, `REFACT:`, etc.).
+- [ ] Commit messages follow the standardized format (`PREFIX: Short description`, e.g., `ADD:`, `FIX:`, `DOCS:`, `REFACT:`, etc.).
 - [ ] Linked any relevant issues (e.g., `Fixes #123` or `Closes #456`).
 
 ### Quality & Testing

@@ -2,7 +2,7 @@
 
 > **Last Updated:** December 13, 2026
 
-This page is the review guide for all FOV repositories: how we review a Pull Request, two real cases where changes were requested, and templates to copy.
+This page is the review guide for all FOV repositories: how we review a Pull Request, examples of reviews that changed something, two real cases where changes were requested, and templates to copy.
 
 It completes the [Contribution Guidelines](./contributing.md#pr-requirements--review-policy), which require every Pull Request to be approved by at least one team member, tested locally, and green in CI before it is merged.
 
@@ -34,6 +34,21 @@ In every case:
 4. **Consistency:** does it follow the conventions of the project, and does it target `dev`?
 5. **Real use:** is the change really used? For example, a new health endpoint must be called by the Docker healthcheck.
 6. **Documentation:** are the API table, Swagger and the affected pages updated in the same Pull Request?
+
+## Reviewed Pull Requests
+
+In these 6 Pull Requests, another member of the team read the diff and wrote a comment on a precise line, or a full review. All of them can be opened on GitHub.
+
+| Pull Request | Date | Author | Reviewer | What the review said | What it changed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| [web-fov #46](https://github.com/Flexible-Output-View/web-fov/pull/46) | September 8, 2026 | @RaphxelS | @LucasLoustalot | “Attention au 1” (“watch out for the 1”), on `backend/src/index.js` | The stray character was removed before the merge ([details](#pr-46-a-stray-character)) |
+| [web-fov #54](https://github.com/Flexible-Output-View/web-fov/pull/54) | September 17, 2026 | @Slymoz | @RaphxelS | “Cest quoi la différence?” (“what is the difference?”), on the SRT settings of `backend/src/mediaServer.mjs` | Nothing in the code. The question has no written answer in the Pull Request, which we should avoid: an answer helps the next reader. |
+| [documentation-fov #6](https://github.com/Flexible-Output-View/documentation-fov/pull/6) | September 17, 2026 | @LucasLoustalot | @RaphxelS | “rundir”, on a wrong folder in the build instructions for macOS | The path was corrected in commit [`26eb5a3`](https://github.com/Flexible-Output-View/documentation-fov/commit/26eb5a3) |
+| [documentation-fov #25](https://github.com/Flexible-Output-View/documentation-fov/pull/25) | October 1, 2026 | @Slymoz | @LucasLoustalot | “Remove this”, on an instruction of `whats_next.md` | The instruction was removed in commit [`a33a83e`](https://github.com/Flexible-Output-View/documentation-fov/commit/a33a83e) |
+| [web-fov #244](https://github.com/Flexible-Output-View/web-fov/pull/244) | December 11, 2026 | @Slymoz | @LucasLoustalot | “Environment variable maybe ?”, on a fixed limit in `backend/src/streamTrackUtils.js` | The limit became the `MAX_TRACKS` setting in commit [`50733f5`](https://github.com/Flexible-Output-View/web-fov/commit/50733f5) |
+| [web-fov #248](https://github.com/Flexible-Output-View/web-fov/pull/248) | December 12, 2026 | @RaphxelS | @Slymoz | 3 blocking problems, with the file, the impact and the expected fix | All fixed before the merge ([details](#pr-248-three-blocking-problems)) |
+
+These comments are short. They were enough to fix the problem, but the reader has to guess the reason. The [checklist](#reviewers-checklist) and the [templates](#templates) are there to write more complete ones, like the review of PR #248.
 
 ## Real cases of requested changes
 

@@ -7,7 +7,7 @@ As part of our development process, we must define and measure performance indic
 ## Web Part
 One of the key points during a load test is to reproduce real public deployment conditions.
 
-To learn more about the deployment architecture, you can check the [deployed architecture](../deployed%20architecture/readme.md) document.
+To learn more about the deployment architecture, you can check the [deployed architecture](../deployed%20architecture/index.html) document.
 
 > [!Note]
 > Unlike public deployment, we do not evaluate Nginx Proxy Manager on our development machine (as it is hosted on a separate VM).

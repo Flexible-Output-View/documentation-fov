@@ -16,7 +16,7 @@ This page says what is open in FOV, what stays closed, and why.
 | [`web-fov`](https://github.com/Flexible-Output-View/web-fov) | The website, the multi-track player, the backend, and the Docker files to run everything | [MIT](https://github.com/Flexible-Output-View/web-fov/blob/main/LICENSE) |
 | [`documentation-fov`](https://github.com/Flexible-Output-View/documentation-fov) | This documentation | [CC BY-SA 4.0](https://github.com/Flexible-Output-View/documentation-fov/blob/main/LICENSE) |
 
-We also keep a public fork of [`moq`](https://github.com/Flexible-Output-View/moq), made for our [Media Over QUIC experiment](./r&d-benchmarks/media%20over%20quic/readme.md). It is not needed to run FOV.
+We also keep a public fork of [`moq`](https://github.com/Flexible-Output-View/moq), made for our [Media Over QUIC experiment](./r&d-benchmarks/media%20over%20quic/index.html). It is not needed to run FOV.
 
 ## Why we opened everything
 
