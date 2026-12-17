@@ -43,9 +43,15 @@ In **Simple Output Mode**, FOV applies uniform bitrate and encoding settings acr
 To optimize network performance and system resource usage, we strongly recommend switching to **Advanced Output Mode**. This mode allows you to fine-tune encoding parameters on a per-track basis.
 
 #### 1. Per-Track Video Bitrate & Hardware Encoding
-In the Advanced Output settings, you can customize the bitrate and encoder assigned to each video track.
+In **Advanced Output** settings, you can set the video bitrate and encoder per track:
 
-![Advanced Video Output Settings](<Screenshot From 2026-10-12 16-00-53.png>)
+* **Shared settings:** Keep **"FOV Use global settings for each track"** checked to apply the same bitrate and encoder across all video tracks.
+
+![Advanced Video Output Settings Global](image-19.png)
+
+* **Per-track settings:** Uncheck it to configure individual tracks separately from the dropdown.
+
+![Advanced Video Output Settings Per Track](image-17.png)
 
 > [!TIP] Hardware Encoding Recommendation
 >
