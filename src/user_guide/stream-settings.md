@@ -60,6 +60,7 @@ In **Advanced Output** settings, you can set the video bitrate and encoder per t
 > While software-based encoding (`x264`) can be used, running multiple concurrent CPU streams places a heavy burden on your processor and will lead to a higher CPU usage.
 
 #### 2. Per-Track Audio Bitrate Adjustment
+
 Advanced settings also enable granular control over individual audio track bitrates, allowing you to allocate higher bitrates to primary audio sources (such as music or main microphones) while dialing down secondary commentary or game audio channels.
 
 ![Advanced Audio Output Settings](<Screenshot From 2026-10-12 15-58-09.png>)
