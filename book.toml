@@ -5,8 +5,10 @@ language = "en"
 
 [preprocessor.callouts]
 [preprocessor.katex]
+[preprocessor.mermaid]
 
 [output.html]
 git-repository-url = "https://github.com/Flexible-Output-View"
 edit-url-template = "https://github.com/Flexible-Output-View/documentation-fov/edit/main/{path}"
 theme = "theme"
+additional-js = ["./mermaid/mermaid.min.js", "./mermaid/mermaid-init.js", "./mermaid/mermaid-zoom.js"]
